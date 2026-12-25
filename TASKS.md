@@ -2,11 +2,13 @@
 
 Do them in order. One task per prompt. Rules are in `AGENTS.md`.
 
-- [ ] **T1 Setup.** `server/` with package.json (all listed packages, start and dev scripts),
-      .env.example, .gitignore (node_modules, .env), app.js, server.js, config/db.js,
-      GET /api/health, CORS, JSON body parsing, 404 and error handlers.
-      Check: server starts, connects to MongoDB, /api/health returns success.
-- [ ] **T2 Model and stub auth.** Complaint model, authStub.js, middleware/index.js.
+- [x] **T1 Setup.** `server/` with package.json (all listed packages, start and dev scripts),
+      .env.example, .gitignore (node_modules, .env), app.js, server.js, config/supabase.js,
+      GET /api/health (queries the `complaints` table to verify Supabase connection),
+      CORS, JSON body parsing, 404 and error handlers.
+      Check: server starts, connects to Supabase, /api/health returns success.
+- [ ] **T2 Model and stub auth.** Complaint validation/data helpers (for Postgres `complaints` table),
+      authStub.js, middleware/index.js.
       Check: a script shows an invalid complaint is rejected, and the stub refuses
       requests when NODE_ENV is not development.
 - [ ] **T3 Create complaint.** POST /api/complaints.
@@ -22,8 +24,8 @@ Do them in order. One task per prompt. Rules are in `AGENTS.md`.
       Do not edit their files; report any mismatch instead.
       Check: register, login, then use the token on all three complaint APIs.
 - [ ] **T7 Handover.** `server/API.md` with one example request and response per API, and
-      `server/seed.js` adding sample complaints for an existing student.
+      `server/seed.js` adding sample complaints for an existing student in Supabase.
       Check: run the seed script, then list complaints.
 
 ## Notes
-(One line per finished task: what was done, anything the team must know.)
+- **T1:** Switched stack docs to Supabase (`@supabase/supabase-js`) and set up `server/` with Express, CORS, JSON parsing, 404/error handlers, `config/supabase.js`, `.gitignore`, `.env.example`, and `GET /api/health` querying `complaints`; `SUPABASE_URL` must be base project URL (no `/rest/v1/`) and `service_role` needs grants on `public.complaints`.
