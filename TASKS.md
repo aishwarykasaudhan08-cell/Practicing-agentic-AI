@@ -16,7 +16,7 @@ Do them in order. One task per prompt. Rules are in `AGENTS.md`.
       Setting `student` or `status` in the body has no effect.
 - [x] **T4 List complaints.** GET /api/complaints.
       Check: student A never sees student B's complaints; warden sees both, newest first.
-- [ ] **T5 Change status.** PATCH /api/complaints/:id/status.
+- [x] **T5 Change status.** PATCH /api/complaints/:id/status.
       Check: open to in_progress to resolved works; skipping a step is 400; student is 403;
       bad id is 400; unknown id is 404.
 - [ ] **T6 Merge with security.** Run only after their code is pulled. Point middleware/index.js
@@ -32,3 +32,4 @@ Do them in order. One task per prompt. Rules are in `AGENTS.md`.
 - **T2:** Built `Complaint.js` validator, dev-only `authStub.js` (`x-user-*` / `x-dev-*` headers, disabled outside `development`), `middleware/index.js`, and full Complaint CRUD (`POST`, `GET` with filters, `GET /:id`, `PATCH /:id` with strict `open→in_progress→resolved` + `warden_note`, `DELETE /:id`); updated `AGENTS.md` to match the live `complaints` schema and verified all cases live against Supabase (test rows deleted).
 - **T3:** Verified `POST /api/complaints` (already implemented in T2) against Supabase: 201 for valid input (ignoring spoofed `student`, `student_id`, `status`, `warden_note`), 400 missing fields, 403 warden, 401 no user, and `GET /api/complaints` returns 200 (test row deleted).
 - **T4:** Verified `GET /api/complaints` against Supabase: student A/B isolation holds (even with filters), warden sees both newest first, invalid `status`/`category` filters return 400, and `GET /api/health` returns 200 (test rows deleted).
+- **T5:** Verified `PATCH /api/complaints/:id` (approved route in `AGENTS.md`, replacing `:id/status`) against Supabase: `open→in_progress→resolved` works, skipping step is 400, student is 403, bad/unknown UUID is 400/404, CORS allows `CLIENT_URL`, `.env.example` has all required keys without secrets, and T2–T4 smoke tests pass (test row deleted).
