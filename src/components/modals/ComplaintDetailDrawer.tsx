@@ -53,9 +53,20 @@ export function ComplaintDetailDrawer({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!complaint) return;
+    const trimmedNote = note.trim();
+    const payload: UpdateComplaintInput = {};
+    if (status !== complaint.status) {
+      payload.status = status;
+    }
+    if (trimmedNote !== (complaint.warden_note ?? '')) {
+      payload.warden_note = trimmedNote;
+    }
+    if (Object.keys(payload).length === 0) {
+      return;
+    }
     setSaving(true);
     try {
-      await onUpdate(complaint.id, { status, warden_note: note.trim() });
+      await onUpdate(complaint.id, payload);
     } finally {
       setSaving(false);
     }

@@ -183,6 +183,7 @@ async function updateComplaint(req, res, next) {
 
     if (
       validation.data.status !== undefined &&
+      validation.data.status !== existing.status &&
       !canTransitionStatus(existing.status, validation.data.status)
     ) {
       return res.status(400).json({

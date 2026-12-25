@@ -58,7 +58,15 @@ function safeParse<T>(raw: string | null, fallback: T): T {
 
 export function loadApiConfig(): ApiConfig {
   const saved = safeParse<Partial<ApiConfig>>(localStorage.getItem(CONFIG_KEY), {});
-  return { ...DEFAULT_API_CONFIG, ...saved };
+  const merged = { ...DEFAULT_API_CONFIG, ...saved };
+  if (
+    ENV_BASE_URL &&
+    ENV_BASE_URL !== 'http://localhost:5000' &&
+    (!saved.baseUrl || saved.baseUrl.replace(/\/+$/, '') === 'http://localhost:5000')
+  ) {
+    merged.baseUrl = ENV_BASE_URL;
+  }
+  return merged;
 }
 
 export function saveApiConfig(config: ApiConfig): void {
@@ -314,7 +322,7 @@ export const complaintsApi = {
       if (idx === -1) throw new ApiError('Complaint not found', 404);
       const current = store[idx];
 
-      if (payload.status) {
+      if (payload.status && payload.status !== current.status) {
         const allowed = ALLOWED_STATUS_CHOICES[current.status];
         if (!allowed.includes(payload.status as ComplaintStatus)) {
           throw new ApiError(
