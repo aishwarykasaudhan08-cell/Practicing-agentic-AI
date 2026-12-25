@@ -1,1 +1,1 @@
-module.exports = require('./authStub');
+module.exports = require('./auth');
