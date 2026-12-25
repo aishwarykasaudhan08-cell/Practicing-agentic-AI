@@ -5,9 +5,30 @@ const complaintRoutes = require('./routes/complaints');
 
 const app = express();
 
-const corsOptions = process.env.CLIENT_URL
-  ? { origin: process.env.CLIENT_URL }
-  : {};
+const allowedOrigins = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  : [];
+const localhostOriginRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) {
+      return callback(null, true);
+    }
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    if (
+      process.env.NODE_ENV === 'development' &&
+      localhostOriginRegex.test(origin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+};
 
 app.use(cors(corsOptions));
 app.use(express.json());
