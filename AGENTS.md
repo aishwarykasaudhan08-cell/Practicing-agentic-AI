@@ -35,31 +35,33 @@ Never hard-code or commit secrets. `npm start` runs the server, `npm run dev` us
 - `requireAuth` sets `req.user = { id, role }`. Role is `student` or `warden`.
 - `requireRole('warden')` returns 403 for other roles.
 - Until security's code is merged, `src/middleware/index.js` exports from `authStub.js`,
-  which reads headers `x-user-id` and `x-user-role`. The stub must reject every request
-  unless `NODE_ENV` is `development`.
+  which reads headers `x-user-id` / `x-user-role` (or fallback `x-dev-user-id` / `x-dev-role`).
+  The stub must reject every request unless `NODE_ENV` is `development`.
 - Routes import auth only from `src/middleware/index.js`.
 
 ## Data: `complaints` table (Supabase Postgres)
 | Column | Rule |
 | --- | --- |
-| `id` | primary key (Postgres) |
-| `title` | complaint title |
+| `id` | uuid primary key (Postgres, default `gen_random_uuid()`) |
+| `title` | string, required |
 | `description` | string, required, 5 to 500 characters |
-| `category` | electricity, water, cleaning, furniture, internet, other |
-| `hostel_block` | string, required (API field: `hostel`) |
-| `room_number` | string, required (API field: `room`) |
+| `category` | electrical, plumbing, cleaning, internet, other |
+| `hostel_block` | string, required |
+| `room_number` | string, required |
 | `status` | open (default), in_progress, resolved |
-| `student_id` | always taken from `req.user.id` (API field: `student`) |
-| `warden_note` | optional warden note |
-| `created_at`, `updated_at` | Postgres timestamps (API fields: `createdAt`, `updatedAt`) |
+| `student_id` | string, always taken from `req.user.id` |
+| `warden_note` | optional string (default `''`) |
+| `created_at`, `updated_at` | Postgres timestamps (`timestamptz`) |
 
 ## API contract (do not change names or shapes)
-| Method and path | Who | Body |
+| Method and path | Who | Body / Query |
 | --- | --- | --- |
 | GET /api/health | anyone | none (verifies Supabase connection via `complaints` table) |
-| POST /api/complaints | student | category, description, hostel, room |
-| GET /api/complaints | student sees own, warden sees all | none |
-| PATCH /api/complaints/:id/status | warden | status |
+| POST /api/complaints | student | body: title, description, category, hostel_block, room_number |
+| GET /api/complaints | student sees own, warden sees all | query (optional): status, category, hostel_block |
+| GET /api/complaints/:id | owning student or warden | none |
+| PATCH /api/complaints/:id | warden | body: status and/or warden_note |
+| DELETE /api/complaints/:id | owning student (only while open) or warden | none |
 
 `/api/auth/register` and `/api/auth/login` belong to the security member.
 

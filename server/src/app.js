@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const supabase = require('../config/supabase');
+const complaintRoutes = require('./routes/complaints');
 
 const app = express();
 
@@ -30,6 +31,8 @@ app.get('/api/health', async (req, res, next) => {
     return next(err);
   }
 });
+
+app.use('/api/complaints', complaintRoutes);
 
 // 404 handler
 app.use((req, res) => {

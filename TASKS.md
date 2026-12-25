@@ -7,7 +7,7 @@ Do them in order. One task per prompt. Rules are in `AGENTS.md`.
       GET /api/health (queries the `complaints` table to verify Supabase connection),
       CORS, JSON body parsing, 404 and error handlers.
       Check: server starts, connects to Supabase, /api/health returns success.
-- [ ] **T2 Model and stub auth.** Complaint validation/data helpers (for Postgres `complaints` table),
+- [x] **T2 Model and stub auth.** Complaint validation/data helpers (for Postgres `complaints` table),
       authStub.js, middleware/index.js.
       Check: a script shows an invalid complaint is rejected, and the stub refuses
       requests when NODE_ENV is not development.
@@ -29,3 +29,4 @@ Do them in order. One task per prompt. Rules are in `AGENTS.md`.
 
 ## Notes
 - **T1:** Switched stack docs to Supabase (`@supabase/supabase-js`) and set up `server/` with Express, CORS, JSON parsing, 404/error handlers, `config/supabase.js`, `.gitignore`, `.env.example`, and `GET /api/health` querying `complaints`; `SUPABASE_URL` must be base project URL (no `/rest/v1/`) and `service_role` needs grants on `public.complaints`.
+- **T2:** Built `Complaint.js` validator, dev-only `authStub.js` (`x-user-*` / `x-dev-*` headers, disabled outside `development`), `middleware/index.js`, and full Complaint CRUD (`POST`, `GET` with filters, `GET /:id`, `PATCH /:id` with strict `open→in_progress→resolved` + `warden_note`, `DELETE /:id`); updated `AGENTS.md` to match the live `complaints` schema and verified all cases live against Supabase (test rows deleted).
