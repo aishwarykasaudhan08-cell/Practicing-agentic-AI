@@ -1,352 +1,769 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HOSTELX | Complaint Tracker</title>
+    <meta name="description" content="HOSTELX — Hostel Complaint Tracker for students and wardens.">
+    <title>HOSTELX — Hostel Complaint Tracker</title>
+    <!-- Prevent theme flash before CSS paints -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("hostelx_theme");
+                var theme = saved === "light" || saved === "dark"
+                    ? saved
+                    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+                document.documentElement.setAttribute("data-theme", theme);
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "dark");
+            }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
-<div class="glow glow1"></div>
-<div class="glow glow2"></div>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- Mobile / Tablet Sidebar Backdrop -->
+<div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
 <div class="app">
 
     <!-- SIDEBAR -->
-    <aside class="sidebar">
-        <div class="logo">
-            <div class="logo-icon">H</div>
-            <div>HOSTEL<span>X</span>
-                <small>GRIEVANCE SYSTEM</small>
-            </div>
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+        <div class="sidebar-header">
+            <a href="#overview" class="logo" data-go="overview" aria-label="HOSTELX Home">
+                <div class="logo-mark" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"/>
+                        <path d="M5 21V7l7-4 7 4v14"/>
+                        <path d="M9 21v-4h6v4"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <span class="logo-wordmark">Hostel<span>X</span></span>
+                    <small>Grievance Desk</small>
+                </div>
+            </a>
+
+            <button type="button" class="sidebar-close-btn" id="sidebarClose" aria-label="Close navigation menu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+            </button>
         </div>
 
-        <div class="profile">
-            <div class="avatar" id="avatar">A</div>
-            <div>
+        <div class="profile" id="profileCard">
+            <div class="avatar" id="avatar" aria-hidden="true">A</div>
+            <div class="profile-info">
                 <strong id="profileName">Ayush Pal</strong>
-                <small id="profileRole">Student · B-204</small>
+                <small id="profileRole">Student · student-1</small>
             </div>
+            <span class="role-dot" aria-hidden="true" title="Active session"></span>
         </div>
 
-        <p class="nav-heading">WORKSPACE</p>
+        <p class="nav-heading">Menu</p>
 
-        <nav>
-            <button class="nav-link active" data-page="overview">◫ Overview</button>
-            <button class="nav-link" data-page="complaints">▤ All Complaints</button>
-            <button class="nav-link" data-page="new">＋ Raise Complaint</button>
-            <button class="nav-link" data-page="notifications">♧ Notifications <span id="notificationCount">0</span></button>
-            <button class="nav-link admin-only" data-page="analytics">▥ Analytics</button>
+        <nav class="nav-menu" aria-label="Workspace pages">
+            <button type="button" class="nav-link active" data-page="overview" aria-current="page" title="Overview">
+                <svg class="nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="7" height="9" x="3" y="3" rx="1"/>
+                    <rect width="7" height="5" x="14" y="3" rx="1"/>
+                    <rect width="7" height="9" x="14" y="12" rx="1"/>
+                    <rect width="7" height="5" x="3" y="16" rx="1"/>
+                </svg>
+                <span class="nav-label">Overview</span>
+            </button>
+
+            <button type="button" class="nav-link" data-page="complaints" title="All Complaints">
+                <svg class="nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+                    <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+                    <path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+                </svg>
+                <span class="nav-label">All Complaints</span>
+            </button>
+
+            <button type="button" class="nav-link" data-page="new" title="Raise Complaint">
+                <svg class="nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+                <span class="nav-label">Raise Complaint</span>
+            </button>
+
+            <button type="button" class="nav-link" data-page="notifications" title="Notifications">
+                <svg class="nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                </svg>
+                <span class="nav-label">Notifications</span>
+                <span class="nav-badge" id="notificationCount" aria-label="Unread notifications">0</span>
+            </button>
+
+            <button type="button" class="nav-link admin-only" data-page="analytics" title="Analytics">
+                <svg class="nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3v16a2 2 0 0 0 2 2h16"/>
+                    <path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>
+                </svg>
+                <span class="nav-label">Analytics</span>
+            </button>
         </nav>
 
         <div class="sidebar-bottom">
             <div class="support-card">
-                <h4>✦ Need assistance?</h4>
-                <p>Contact your hostel support team for help.</p>
-                <a href="mailto:hostel.support@example.com">Contact Support ↗</a>
+                <h4>Hostel help desk</h4>
+                <p>For urgent water, power, or safety issues, contact the caretaker directly.</p>
+                <a href="mailto:hostel.support@example.com">
+                    hostel.support@example.com
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M7 7h10v10"/><path d="M7 17 17 7"/>
+                    </svg>
+                </a>
             </div>
 
-            <button id="roleSwitch" class="role-switch">
-                ⇄ Switch to Warden Mode
+            <button type="button" id="roleSwitch" class="role-switch" title="Toggle Student and Warden mode">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m16 3 4 4-4 4"/><path d="M20 7H4"/>
+                    <path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>
+                </svg>
+                <span id="roleSwitchLabel">Switch to Warden Mode</span>
             </button>
 
-            <small class="copyright">HOSTELX · FRONTEND DEMO 1.0</small>
+            <div class="sidebar-meta">
+                <span>HOSTELX</span>
+                <button type="button" class="theme-chip" id="sidebarThemeToggle" aria-label="Toggle light and dark theme">
+                    <svg class="icon-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41M17.66 6.34l1.41-1.41"/>
+                    </svg>
+                    <svg class="icon-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                    <span id="sidebarThemeLabel">Light</span>
+                </button>
+            </div>
         </div>
     </aside>
 
     <!-- MAIN CONTENT -->
-    <main class="main">
+    <main class="main" id="main-content">
 
         <header class="topbar">
-            <div class="breadcrumb">
-                Workspace / <strong id="breadcrumb">Overview</strong>
+            <div class="topbar-left">
+                <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="sidebar">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" x2="20" y1="6" y2="6"/>
+                        <line x1="4" x2="20" y1="12" y2="12"/>
+                        <line x1="4" x2="20" y1="18" y2="18"/>
+                    </svg>
+                </button>
+
+                <div class="breadcrumb" aria-label="Breadcrumb">
+                    <span>HostelX</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6"/>
+                    </svg>
+                    <strong id="breadcrumb">Overview</strong>
+                </div>
             </div>
 
             <div class="top-right">
-                <span id="today"></span>
-                <button class="icon-btn" id="notificationButton">♧</button>
+                <span class="role-pill" id="rolePill">Student</span>
+                <span class="today-date" id="today"></span>
+
+                <!-- Segmented Light / Dark Mode Switch -->
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch color theme" title="Toggle light / dark mode">
+                    <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41M17.66 6.34l1.41-1.41"/>
+                    </svg>
+                    <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                </button>
+
+                <button type="button" class="icon-btn" id="notificationButton" aria-label="Open notifications">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                    </svg>
+                    <span class="notif-dot" id="topNotifDot" aria-hidden="true"></span>
+                </button>
+
                 <div class="user-chip">
-                    <span id="topAvatar">A</span>
+                    <span class="user-chip-avatar" id="topAvatar" aria-hidden="true">A</span>
                     <strong id="topName">Ayush</strong>
                 </div>
             </div>
         </header>
 
-        <!-- OVERVIEW -->
-        <section class="page active" id="overview">
+        <div class="content-container">
 
-            <div class="welcome">
-                <div>
-                    <p class="eyebrow">● HOSTEL OPERATIONS / LIVE OVERVIEW</p>
-                    <h1>Good day, <span class="gradient" id="welcomeName">Ayush</span> 👋</h1>
-                    <p class="muted">Here's what's happening with your hostel complaints today.</p>
+            <!-- OVERVIEW PAGE -->
+            <section class="page active" id="overview" aria-labelledby="overviewHeading">
+
+                <div class="welcome">
+                    <div class="welcome-copy">
+                        <p class="page-kicker" id="welcomeSub">Student dashboard · Raman Bhawan</p>
+                        <h1 id="overviewHeading" class="rb-blur-text">Good day, <span id="welcomeName">Ayush</span></h1>
+                        <p class="muted welcome-desc">See where your hostel maintenance requests stand and submit new issues when something needs fixing.</p>
+                    </div>
+
+                    <div class="welcome-actions">
+                        <button type="button" class="primary-btn" data-go="new">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 5v14"/><path d="M5 12h14"/>
+                            </svg>
+                            <span>Raise a complaint</span>
+                        </button>
+                    </div>
                 </div>
 
-                <button class="primary-btn" data-go="new">＋ Raise a Complaint</button>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-title">Total Complaints <span>▤</span></div>
-                    <h2 id="totalCount">0</h2>
-                    <small>All submitted requests</small>
+                <!-- API Offline / Error Notice -->
+                <div class="inline-alert inline-alert-warning" id="apiOfflineBanner" role="alert" hidden>
+                    <div class="alert-body">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/>
+                            <path d="M12 9v4"/><path d="M12 17h.01"/>
+                        </svg>
+                        <div>
+                            <strong>Backend not connected</strong>
+                            <p id="apiOfflineText">Start the HOSTELX API server and click retry to load your complaints.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="secondary-btn btn-sm" id="retryConnectionBtn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                            <path d="M16 16h5v5"/>
+                        </svg>
+                        <span>Retry</span>
+                    </button>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-title">Pending <span class="orange">◷</span></div>
-                    <h2 id="pendingCount">0</h2>
-                    <small>Awaiting action</small>
+                <!-- Statistics Cards (React Bits SpotlightCard + CountUp) -->
+                <div class="stats-grid rb-fade-group" aria-label="Complaint statistics">
+                    <article class="stat-card rb-spotlight" data-spotlight="neutral">
+                        <div class="stat-header">
+                            <span class="stat-title">Total complaints</span>
+                            <span class="stat-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+                                    <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+                                    <path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <h2 class="stat-value" id="totalCount">0</h2>
+                        <small class="stat-caption">Submitted so far</small>
+                    </article>
+
+                    <article class="stat-card rb-spotlight" data-spotlight="warning">
+                        <div class="stat-header">
+                            <span class="stat-title">Pending</span>
+                            <span class="stat-icon tone-warning" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <polyline points="12 6 12 12 16 14"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <h2 class="stat-value" id="pendingCount">0</h2>
+                        <small class="stat-caption">Waiting for review</small>
+                    </article>
+
+                    <article class="stat-card rb-spotlight" data-spotlight="accent">
+                        <div class="stat-header">
+                            <span class="stat-title">In progress</span>
+                            <span class="stat-icon tone-accent" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <h2 class="stat-value" id="progressCount">0</h2>
+                        <small class="stat-caption">Assigned to staff</small>
+                    </article>
+
+                    <article class="stat-card rb-spotlight" data-spotlight="success">
+                        <div class="stat-header">
+                            <span class="stat-title">Resolved</span>
+                            <span class="stat-icon tone-success" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="m9 12 2 2 4-4"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <h2 class="stat-value" id="resolvedCount">0</h2>
+                        <small class="stat-caption">Fixed and closed</small>
+                    </article>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-title">In Progress <span class="purple">⟳</span></div>
-                    <h2 id="progressCount">0</h2>
-                    <small>Currently being handled</small>
+                <!-- Main Dashboard Grid -->
+                <div class="dashboard-grid">
+                    <!-- Left: Recent Complaints -->
+                    <section class="panel rb-fade" aria-labelledby="recentHeading">
+                        <div class="panel-heading">
+                            <div>
+                                <h3 id="recentHeading">Recent complaints</h3>
+                                <p class="muted">Latest requests from your feed</p>
+                            </div>
+                            <button type="button" class="text-btn" data-go="complaints">
+                                <span>View all</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m9 18 6-6-6-6"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div id="recentList" class="recent-list"></div>
+                    </section>
+
+                    <!-- Right: Status Distribution -->
+                    <section class="panel rb-spotlight rb-fade" data-spotlight="neutral" aria-labelledby="distributionHeading">
+                        <div class="panel-heading">
+                            <div>
+                                <h3 id="distributionHeading">Status breakdown</h3>
+                                <p class="muted">Live count by stage</p>
+                            </div>
+                            <span class="live status-checking" id="apiBadge">CHECKING</span>
+                        </div>
+
+                        <div class="donut-wrapper">
+                            <div class="donut" id="donut" role="img" aria-label="Complaint status distribution donut chart">
+                                <div class="donut-inner">
+                                    <h2 id="chartTotal">0</h2>
+                                    <small>Total</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <ul class="legend" aria-label="Chart legend">
+                            <li>
+                                <span class="legend-label"><i class="dot dot-warning" aria-hidden="true"></i>Pending</span>
+                                <span class="legend-values"><strong id="legendPending">0</strong><span class="legend-pct" id="legendPendingPct">0%</span></span>
+                            </li>
+                            <li>
+                                <span class="legend-label"><i class="dot dot-accent" aria-hidden="true"></i>In progress</span>
+                                <span class="legend-values"><strong id="legendProgress">0</strong><span class="legend-pct" id="legendProgressPct">0%</span></span>
+                            </li>
+                            <li>
+                                <span class="legend-label"><i class="dot dot-success" aria-hidden="true"></i>Resolved</span>
+                                <span class="legend-values"><strong id="legendResolved">0</strong><span class="legend-pct" id="legendResolvedPct">0%</span></span>
+                            </li>
+                        </ul>
+
+                        <div class="tip">
+                            <span class="tip-label">Tip</span>
+                            <p>Mention your exact room number and when the problem started so maintenance can fix it on the first visit.</p>
+                        </div>
+                    </section>
                 </div>
 
-                <div class="stat-card">
-                    <div class="stat-title">Resolved <span class="green">✓</span></div>
-                    <h2 id="resolvedCount">0</h2>
-                    <small>Successfully completed</small>
+                <!-- Workflow Section -->
+                <section class="panel workflow rb-fade" aria-labelledby="workflowHeading">
+                    <div class="panel-heading workflow-heading">
+                        <div>
+                            <h3 id="workflowHeading">How a complaint gets resolved</h3>
+                        </div>
+                    </div>
+
+                    <ol class="steps">
+                        <li class="step-item">
+                            <span class="step-num">1</span>
+                            <div class="step-text">
+                                <strong>Submit</strong>
+                                <small>Log the issue with room details</small>
+                            </div>
+                        </li>
+                        <li class="step-item">
+                            <span class="step-num">2</span>
+                            <div class="step-text">
+                                <strong>Review</strong>
+                                <small>Warden verifies the request</small>
+                            </div>
+                        </li>
+                        <li class="step-item">
+                            <span class="step-num">3</span>
+                            <div class="step-text">
+                                <strong>Work in progress</strong>
+                                <small>Maintenance staff assigned</small>
+                            </div>
+                        </li>
+                        <li class="step-item">
+                            <span class="step-num step-num-done">4</span>
+                            <div class="step-text">
+                                <strong>Resolved</strong>
+                                <small>Closed with a warden note</small>
+                            </div>
+                        </li>
+                    </ol>
+                </section>
+
+            </section>
+
+            <!-- RAISE COMPLAINT PAGE -->
+            <section class="page" id="new" aria-labelledby="newHeading">
+
+                <div class="page-heading">
+                    <p class="page-kicker">New request</p>
+                    <h1 id="newHeading" class="rb-blur-text">Raise a complaint</h1>
+                    <p class="muted">Keep it short and specific so the right person can pick it up quickly.</p>
                 </div>
-            </div>
 
-            <div class="dashboard-grid">
+                <div class="inline-alert inline-alert-info" id="wardenSubmitNotice" hidden>
+                    <div class="alert-body">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 16v-4"/><path d="M12 8h.01"/>
+                        </svg>
+                        <div>
+                            <strong>Switch to Student Mode to submit</strong>
+                            <p>The API only allows student accounts to file new complaints.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="secondary-btn btn-sm" id="switchToStudentQuick">Switch to student</button>
+                </div>
 
-                <div class="panel">
+                <form class="panel form-panel rb-fade" id="complaintForm" novalidate>
+                    <div class="form-panel-header">
+                        <h3>Complaint details</h3>
+                        <p class="muted">Fields marked with <span class="req-star">*</span> are required.</p>
+                    </div>
+
+                    <div id="formFeedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
+
+                    <div class="form-grid">
+
+                        <div class="form-field full">
+                            <label for="title">Title <span class="req-star" aria-hidden="true">*</span></label>
+                            <input
+                                type="text"
+                                id="title"
+                                name="title"
+                                required
+                                maxlength="90"
+                                placeholder="e.g. Water leakage near bathroom sink"
+                                autocomplete="off"
+                                aria-describedby="titleError">
+                            <span class="field-error" id="titleError" role="alert"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="category">Category <span class="req-star" aria-hidden="true">*</span></label>
+                            <div class="select-wrap">
+                                <select id="category" name="category" required aria-describedby="categoryError">
+                                    <option value="">Choose category</option>
+                                    <option value="electrical">Electrical</option>
+                                    <option value="plumbing">Plumbing</option>
+                                    <option value="cleaning">Cleanliness</option>
+                                    <option value="internet">Internet / Wi-Fi</option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <svg class="select-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                            <span class="field-error" id="categoryError" role="alert"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="hostel_block">Hostel <span class="req-star" aria-hidden="true">*</span></label>
+                            <div class="select-wrap">
+                                <select id="hostel_block" name="hostel_block" required aria-describedby="blockError">
+                                    <optgroup label="Boys' Hostels">
+                                        <option value="Raman Bhawan" selected>Raman Bhawan (500)</option>
+                                        <option value="Subhash Bhawan">Subhash Bhawan (455)</option>
+                                        <option value="Visveswaraya Bhawan">Visveswaraya Bhawan (320)</option>
+                                        <option value="Tagore Bhawan">Tagore Bhawan (240)</option>
+                                        <option value="Ambedkar Bhawan">Ambedkar Bhawan (230)</option>
+                                        <option value="Tilak Bhawan">Tilak Bhawan (152)</option>
+                                        <option value="Ramanujam Bhawan">Ramanujam Bhawan (324)</option>
+                                    </optgroup>
+                                    <optgroup label="Girls' Hostels">
+                                        <option value="Saraswati Bhawan">Saraswati Bhawan (266)</option>
+                                        <option value="Sarojani Bhawan">Sarojani Bhawan (140)</option>
+                                        <option value="Kalpna Chawala Bhawan">Kalpna Chawala Bhawan (144)</option>
+                                        <option value="Kasturaba Bhawan">Kasturaba Bhawan (140)</option>
+                                    </optgroup>
+                                </select>
+                                <svg class="select-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                            <span class="field-error" id="blockError" role="alert"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="room_number">Room number <span class="req-star" aria-hidden="true">*</span></label>
+                            <input
+                                type="text"
+                                id="room_number"
+                                name="room_number"
+                                value="204"
+                                required
+                                maxlength="20"
+                                placeholder="e.g. 204"
+                                autocomplete="off"
+                                aria-describedby="roomError">
+                            <span class="field-error" id="roomError" role="alert"></span>
+                        </div>
+
+                        <div class="form-field full">
+                            <div class="label-row">
+                                <label for="description">Description <span class="req-star" aria-hidden="true">*</span></label>
+                                <span class="char-counter" id="charCounter" aria-live="polite">0 / 500</span>
+                            </div>
+                            <textarea
+                                id="description"
+                                name="description"
+                                rows="5"
+                                minlength="5"
+                                maxlength="500"
+                                placeholder="Describe what happened, where exactly it is, and when you first noticed it..."
+                                required
+                                aria-describedby="descriptionHint descriptionError"></textarea>
+                            <div class="field-meta">
+                                <span class="field-hint" id="descriptionHint">5 to 500 characters</span>
+                                <span class="field-error" id="descriptionError" role="alert"></span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="form-footer">
+                        <button type="reset" class="secondary-btn" id="clearForm">Clear</button>
+                        <button type="submit" class="primary-btn" id="submitComplaintBtn">
+                            <span class="btn-spinner" aria-hidden="true"></span>
+                            <span class="btn-label">Submit complaint</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ALL COMPLAINTS PAGE -->
+            <section class="page" id="complaints" aria-labelledby="complaintsHeading">
+
+                <div class="page-heading page-heading-row">
+                    <div>
+                        <p class="page-kicker">Tracking</p>
+                        <h1 id="complaintsHeading" class="rb-blur-text">All complaints</h1>
+                        <p class="muted">Search by ID, title, room, or filter by status, category, and hostel.</p>
+                    </div>
+                    <button type="button" class="primary-btn" data-go="new">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14"/><path d="M5 12h14"/>
+                        </svg>
+                        <span>New complaint</span>
+                    </button>
+                </div>
+
+                <div class="panel table-panel rb-fade">
+                    <div class="toolbar">
+                        <div class="search-field">
+                            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                            <input type="search" id="search" placeholder="Search complaints..." aria-label="Search complaints">
+                        </div>
+
+                        <div class="filter-group">
+                            <div class="select-wrap">
+                                <select id="statusFilter" aria-label="Filter by status">
+                                    <option value="">All statuses</option>
+                                    <option value="open">Pending</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="resolved">Resolved</option>
+                                </select>
+                                <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+
+                            <div class="select-wrap">
+                                <select id="categoryFilter" aria-label="Filter by category">
+                                    <option value="">All categories</option>
+                                    <option value="electrical">Electrical</option>
+                                    <option value="plumbing">Plumbing</option>
+                                    <option value="cleaning">Cleanliness</option>
+                                    <option value="internet">Internet / Wi-Fi</option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+
+                            <div class="select-wrap">
+                                <select id="blockFilter" aria-label="Filter by hostel">
+                                    <option value="">All hostels</option>
+                                    <optgroup label="Boys' Hostels">
+                                        <option value="Raman Bhawan">Raman Bhawan</option>
+                                        <option value="Subhash Bhawan">Subhash Bhawan</option>
+                                        <option value="Visveswaraya Bhawan">Visveswaraya Bhawan</option>
+                                        <option value="Tagore Bhawan">Tagore Bhawan</option>
+                                        <option value="Ambedkar Bhawan">Ambedkar Bhawan</option>
+                                        <option value="Tilak Bhawan">Tilak Bhawan</option>
+                                        <option value="Ramanujam Bhawan">Ramanujam Bhawan</option>
+                                    </optgroup>
+                                    <optgroup label="Girls' Hostels">
+                                        <option value="Saraswati Bhawan">Saraswati Bhawan</option>
+                                        <option value="Sarojani Bhawan">Sarojani Bhawan</option>
+                                        <option value="Kalpna Chawala Bhawan">Kalpna Chawala Bhawan</option>
+                                        <option value="Kasturaba Bhawan">Kasturaba Bhawan</option>
+                                    </optgroup>
+                                </select>
+                                <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+
+                            <button type="button" class="secondary-btn btn-sm clear-filters-btn" id="clearFilters" hidden>Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="results-bar" id="resultsBar" aria-live="polite">
+                        <span id="resultsCount">Loading complaints...</span>
+                    </div>
+
+                    <div id="complaintTable"></div>
+                </div>
+            </section>
+
+            <!-- NOTIFICATIONS PAGE -->
+            <section class="page" id="notifications" aria-labelledby="notificationsHeading">
+                <div class="page-heading">
+                    <p class="page-kicker">Activity</p>
+                    <h1 id="notificationsHeading" class="rb-blur-text">Notifications</h1>
+                    <p class="muted">Recent submissions, status updates, and changes from this session.</p>
+                </div>
+
+                <div class="panel rb-fade">
                     <div class="panel-heading">
-                        <div>
-                            <h3>Recent Complaints</h3>
-                            <p class="muted">Latest hostel requests</p>
+                        <div class="heading-with-pill">
+                            <h3>Recent updates</h3>
+                            <span class="subtle-pill" id="unreadSummary">0 unread</span>
                         </div>
-                        <button class="text-btn" data-go="complaints">View All ↗</button>
+                        <button type="button" class="text-btn" id="markRead">Mark all as read</button>
                     </div>
+                    <div id="notificationList" class="notification-list"></div>
+                </div>
+            </section>
 
-                    <div id="recentList"></div>
+            <!-- WARDEN ANALYTICS PAGE -->
+            <section class="page" id="analytics" aria-labelledby="analyticsHeading">
+                <div class="page-heading page-heading-row">
+                    <div>
+                        <p class="page-kicker">Warden view</p>
+                        <h1 id="analyticsHeading" class="rb-blur-text">Analytics</h1>
+                        <p class="muted">Live breakdown calculated straight from backend complaint records.</p>
+                    </div>
+                    <button type="button" class="secondary-btn" id="exportCsv">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" x2="12" y1="15" y2="3"/>
+                        </svg>
+                        <span>Export CSV</span>
+                    </button>
                 </div>
 
-                <div class="panel">
-                    <div class="panel-heading">
-                        <div>
-                            <h3>Complaint Overview</h3>
-                            <p class="muted">Status distribution</p>
+                <div class="stats-grid rb-fade-group">
+                    <article class="stat-card rb-spotlight" data-spotlight="neutral">
+                        <div class="stat-header">
+                            <span class="stat-title">Total requests</span>
                         </div>
-                        <span class="live" id="apiBadge">CHECKING</span>
-                    </div>
+                        <h2 class="stat-value" id="aTotal">0</h2>
+                        <small class="stat-caption">Loaded from API</small>
+                    </article>
 
-                    <div class="donut" id="donut">
-                        <div>
-                            <h2 id="chartTotal">0</h2>
-                            <small>COMPLAINTS</small>
+                    <article class="stat-card rb-spotlight" data-spotlight="success">
+                        <div class="stat-header">
+                            <span class="stat-title">Resolution rate</span>
                         </div>
-                    </div>
+                        <h2 class="stat-value" id="aRate">0%</h2>
+                        <small class="stat-caption">Resolved out of total</small>
+                    </article>
 
-                    <div class="legend">
-                        <p>🟠 Pending <strong id="legendPending">0</strong></p>
-                        <p>🟣 In Progress <strong id="legendProgress">0</strong></p>
-                        <p>🟢 Resolved <strong id="legendResolved">0</strong></p>
-                    </div>
+                    <article class="stat-card rb-spotlight" data-spotlight="warning">
+                        <div class="stat-header">
+                            <span class="stat-title">Open requests</span>
+                        </div>
+                        <h2 class="stat-value" id="aUrgent">0</h2>
+                        <small class="stat-caption">Still pending review</small>
+                    </article>
 
-                    <div class="tip">
-                        ✦ <span><strong>Quick Tip</strong><br>Attach clear images to maintenance complaints to help staff resolve them faster.</span>
-                    </div>
+                    <article class="stat-card rb-spotlight" data-spotlight="accent">
+                        <div class="stat-header">
+                            <span class="stat-title">Categories</span>
+                        </div>
+                        <h2 class="stat-value" id="aCategories">0</h2>
+                        <small class="stat-caption">Active issue types</small>
+                    </article>
                 </div>
 
-            </div>
+                <div class="analytics-grid">
+                    <section class="panel rb-fade">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>By category</h3>
+                                <p class="muted">Maintenance departments with the most reports</p>
+                            </div>
+                        </div>
+                        <div id="categoryBars" class="bars-list"></div>
+                    </section>
 
-            <div class="panel workflow">
-                <h3>How HOSTELX Works</h3>
-                <div class="steps">
-                    <div><b>01</b><strong>Submit</strong><small>Describe the issue</small></div>
-                    <i></i>
-                    <div><b>02</b><strong>Review</strong><small>Team checks request</small></div>
-                    <i></i>
-                    <div><b>03</b><strong>Resolve</strong><small>Issue gets fixed</small></div>
-                    <i></i>
-                    <div><b>04</b><strong>Feedback</strong><small>Share experience</small></div>
+                    <section class="panel rb-fade">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>By status</h3>
+                                <p class="muted">Current stage of all loaded complaints</p>
+                            </div>
+                        </div>
+                        <div id="analyticsStatusBars" class="bars-list"></div>
+
+                        <div class="panel-divider"></div>
+
+                        <div class="panel-heading">
+                            <div>
+                                <h3>By hostel</h3>
+                                <p class="muted">Complaints reported per hostel</p>
+                            </div>
+                        </div>
+                        <div id="blockBars" class="bars-list"></div>
+                    </section>
                 </div>
-            </div>
+            </section>
 
-        </section>
+        </div>
 
-        <!-- NEW COMPLAINT -->
-        <section class="page" id="new">
-
-            <div class="page-heading">
-                <p class="eyebrow">HELP DESK / NEW REQUEST</p>
-                <h1>Raise a <span class="gradient">Complaint</span></h1>
-                <p class="muted">Tell us what's wrong. We'll make sure it reaches the right team.</p>
-            </div>
-
-            <form class="panel form-panel" id="complaintForm">
-
-                <h3>01. Complaint Details</h3>
-                <p class="muted">Give us the information we need to help you.</p>
-
-                <div class="form-grid">
-
-                    <label class="full">
-                        Complaint Title *
-                        <input type="text" id="title" required maxlength="90"
-                        placeholder="e.g. Water leakage in bathroom">
-                    </label>
-
-                    <label>
-                        Category *
-                        <select id="category" required>
-                            <option value="">Select Category</option>
-                            <option value="electrical">Electrical</option>
-                            <option value="plumbing">Plumbing</option>
-                            <option value="cleaning">Cleanliness</option>
-                            <option value="internet">Internet / Wi-Fi</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </label>
-
-                    <label>
-                        Hostel Block *
-                        <select id="hostel_block" required>
-                            <option value="A">Block A</option>
-                            <option value="B" selected>Block B</option>
-                            <option value="C">Block C</option>
-                            <option value="D">Block D</option>
-                        </select>
-                    </label>
-
-                    <label>
-                        Room Number *
-                        <input type="text" id="room_number" value="204" required placeholder="e.g. 204">
-                    </label>
-
-                    <label class="full">
-                        Description * (5–500 characters)
-                        <textarea id="description" rows="5" minlength="5" maxlength="500"
-                        placeholder="Explain your problem in detail (5–500 characters)..." required></textarea>
-                    </label>
-
-                </div>
-
-                <div class="form-footer">
-                    <button type="reset" class="secondary-btn" id="clearForm">Clear Form</button>
-                    <button type="submit" class="primary-btn">Submit Complaint ↗</button>
-                </div>
-
-            </form>
-        </section>
-
-        <!-- ALL COMPLAINTS -->
-        <section class="page" id="complaints">
-
-            <div class="page-heading">
-                <p class="eyebrow">REQUEST CENTRE</p>
-                <h1>Complaint <span class="gradient">Tracker</span></h1>
-                <p class="muted">Track your requests and stay updated.</p>
-            </div>
-
-            <div class="panel table-panel">
-
-                <div class="toolbar">
-                    <input type="search" id="search" placeholder="Search complaints...">
-
-                    <select id="statusFilter">
-                        <option value="">All Statuses</option>
-                        <option value="open">Pending</option>
-                        <option value="in_progress">In Progress</option>
-                        <option value="resolved">Resolved</option>
-                    </select>
-
-                    <select id="categoryFilter">
-                        <option value="">All Categories</option>
-                        <option value="electrical">Electrical</option>
-                        <option value="plumbing">Plumbing</option>
-                        <option value="cleaning">Cleanliness</option>
-                        <option value="internet">Internet / Wi-Fi</option>
-                        <option value="other">Other</option>
-                    </select>
-
-                    <select id="blockFilter">
-                        <option value="">All Blocks</option>
-                        <option value="A">Block A</option>
-                        <option value="B">Block B</option>
-                        <option value="C">Block C</option>
-                        <option value="D">Block D</option>
-                    </select>
-                </div>
-
-                <div id="complaintTable"></div>
-            </div>
-        </section>
-
-        <!-- NOTIFICATIONS -->
-        <section class="page" id="notifications">
-            <div class="page-heading">
-                <p class="eyebrow">UPDATES / ACTIVITY</p>
-                <h1>Your <span class="gradient">Notifications</span></h1>
-                <p class="muted">Stay informed about complaint updates.</p>
-            </div>
-
-            <div class="panel">
-                <div class="panel-heading">
-                    <h3>Recent Activity</h3>
-                    <button class="text-btn" id="markRead">Mark all as read</button>
-                </div>
-                <div id="notificationList"></div>
-            </div>
-        </section>
-
-        <!-- ADMIN ANALYTICS -->
-        <section class="page" id="analytics">
-            <div class="page-heading">
-                <p class="eyebrow">ADMIN CONSOLE / INSIGHTS</p>
-                <h1>Hostel <span class="gradient">Analytics</span></h1>
-                <p class="muted">Understand complaint trends and team workload.</p>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-title">Total Requests</div>
-                    <h2 id="aTotal">0</h2>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-title">Resolution Rate</div>
-                    <h2 id="aRate">0%</h2>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-title">Open Requests</div>
-                    <h2 id="aUrgent">0</h2>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-title">Categories</div>
-                    <h2 id="aCategories">0</h2>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3>Complaints by Category</h3>
-                <div id="categoryBars"></div>
-                <button class="secondary-btn" id="exportCsv">↓ Export CSV</button>
-            </div>
-        </section>
-
-        <footer>
-            HOSTELX <span>•</span> Making hostel life better, one resolution at a time.
+        <footer class="footer">
+            <span>HostelX</span> · Hostel grievance tracker for students and wardens.
         </footer>
 
     </main>
 </div>
 
 <!-- COMPLAINT DETAILS MODAL -->
-<div class="modal-backdrop" id="modal">
+<div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
     <div class="modal">
-        <button class="modal-close" id="closeModal">×</button>
+        <button type="button" class="modal-close" id="closeModal" aria-label="Close complaint details">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+            </svg>
+        </button>
         <div id="modalContent"></div>
     </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<!-- TOAST NOTIFICATION -->
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="script.js"></script>
 </body>
