@@ -8,16 +8,12 @@ import {
   Tooltip,
   Cell,
 } from 'recharts';
-import { ArrowRight, Plus } from 'lucide-react';
-import BlurText from '@/components/BlurText';
-import FadeContent from '@/components/FadeContent';
-import SpotlightCard from '@/components/SpotlightCard';
-import CountUp from '@/components/CountUp';
+import { ArrowRight, Plus, MessageSquareText } from 'lucide-react';
 import type {
   ActiveRoute,
   ColorMode,
   Complaint,
-  ComplaintCategory,
+  ComplaintFilters,
   UserRole,
 } from '@/types/complaint';
 import {
@@ -32,23 +28,23 @@ import { CategoryLabel, StatusTag } from '@/components/ui/Badges';
 interface OverviewViewProps {
   complaints: Complaint[];
   role: UserRole;
-  userId: string;
+  displayName: string;
   colorMode: ColorMode;
   onNavigate: (route: ActiveRoute) => void;
   onOpenNewModal: () => void;
   onSelectComplaint: (c: Complaint) => void;
-  onFilterCategory: (category: ComplaintCategory) => void;
+  onFilterComplaints: (filters: ComplaintFilters) => void;
 }
 
 export function OverviewView({
   complaints,
   role,
-  userId,
+  displayName,
   colorMode,
   onNavigate,
   onOpenNewModal,
   onSelectComplaint,
-  onFilterCategory,
+  onFilterComplaints,
 }: OverviewViewProps) {
   const counts = useMemo(() => {
     const total = complaints.length;
@@ -105,42 +101,58 @@ export function OverviewView({
     });
   }, [complaints]);
 
-  const spotlightSurfaceStyle =
-    colorMode === 'dark'
-      ? {
-          '--spotlight-card-surface': '#18191d',
-          '--spotlight-card-border': '#282a31',
-          '--spotlight-card-shadow': '0 1px 2px rgba(0,0,0,0.28)',
-        }
-      : {
-          '--spotlight-card-surface': '#ffffff',
-          '--spotlight-card-border': '#e4e2db',
-          '--spotlight-card-shadow': '0 1px 2px rgba(24,24,27,0.04)',
-        };
+  const kpis: {
+    label: string;
+    value: string | number;
+    note: string;
+    onClick: () => void;
+  }[] = [
+    {
+      label: 'Total',
+      value: counts.total,
+      note: role === 'warden' ? 'Across all blocks' : 'Submitted by you',
+      onClick: () => onFilterComplaints({}),
+    },
+    {
+      label: 'Open',
+      value: counts.open,
+      note: 'Awaiting review',
+      onClick: () => onFilterComplaints({ status: 'open' }),
+    },
+    {
+      label: 'In progress',
+      value: counts.inProgress,
+      note: 'Being handled',
+      onClick: () => onFilterComplaints({ status: 'in_progress' }),
+    },
+    {
+      label: 'Resolved',
+      value: `${counts.rate}%`,
+      note: `${counts.resolved} of ${counts.total} closed`,
+      onClick: () => onFilterComplaints({ status: 'resolved' }),
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Clean Page Header with React Bits BlurText */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-1">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <BlurText
-            text={role === 'warden' ? 'Maintenance overview' : `Welcome back, ${userId}`}
-            trigger="load"
-            animateBy="words"
-            delay={45}
-            stepDuration={0.28}
-            blur={5}
-            distance={14}
-            className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[var(--ink-primary)]"
-          />
+          <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[var(--ink-primary)] leading-tight">
+            {role === 'warden'
+              ? 'Hostel queue'
+              : displayName
+                ? `Welcome, ${displayName}`
+                : 'Your complaints'}
+          </h1>
           <p className="text-[13px] text-[var(--ink-secondary)] mt-1">
             {role === 'warden'
-              ? 'Review incoming hostel complaints, assign updates, and close resolved rooms.'
-              : 'Track your submitted room issues and check status notes from the warden desk.'}
+              ? 'Review incoming room issues, leave notes, and mark completed repairs.'
+              : 'Check the progress of your room issues and read replies from the warden.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => onNavigate('complaints')}
             className="btn-ghost inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium cursor-pointer"
@@ -148,66 +160,48 @@ export function OverviewView({
             View all
             <ArrowRight size={14} />
           </button>
-          <button
-            onClick={onOpenNewModal}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium cursor-pointer"
-          >
-            <Plus size={15} />
-            Log complaint
-          </button>
+          {role === 'student' && (
+            <button
+              onClick={onOpenNewModal}
+              className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium cursor-pointer"
+            >
+              <Plus size={15} />
+              Report issue
+            </button>
+          )}
         </div>
       </div>
 
-      {/* KPI Row — React Bits SpotlightCard + CountUp */}
-      <FadeContent trigger="mount" duration={0.45} stagger={0.05} className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        {[
-          { label: 'Total complaints', value: counts.total, note: role === 'warden' ? 'Across all blocks' : 'Submitted by you' },
-          { label: 'Open', value: counts.open, note: 'Waiting review' },
-          { label: 'In progress', value: counts.inProgress, note: 'Active maintenance' },
-          { label: 'Resolution rate', value: counts.rate, suffix: '%', note: `${counts.resolved} resolved` },
-        ].map((item) => (
-          <SpotlightCard
+      {/* Clickable Summary Tiles */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis.map((item) => (
+          <button
             key={item.label}
-            theme={colorMode}
-            spotlightSize={190}
-            intensity={colorMode === 'dark' ? 0.14 : 0.08}
-            borderGlow={colorMode === 'dark' ? 0.35 : 0.25}
-            spotlightColor={colorMode === 'dark' ? '#d8e5de' : '#1d4d3e'}
-            className="rounded-xl p-5"
-            style={spotlightSurfaceStyle as React.CSSProperties}
+            onClick={item.onClick}
+            className="surface-card rounded-xl p-4 sm:p-5 text-left hover:border-[var(--border-strong)] transition-colors cursor-pointer"
           >
             <p className="text-[12px] font-medium text-[var(--ink-secondary)]">
               {item.label}
             </p>
-            <p className="mt-2.5 text-[30px] font-semibold tracking-tight text-[var(--ink-primary)] leading-none">
-              <CountUp
-                to={item.value}
-                duration={0.9}
-                suffix={item.suffix ?? ''}
-                trigger="load"
-              />
+            <p className="mt-2 text-[28px] font-semibold tracking-tight tabular-nums text-[var(--ink-primary)] leading-none">
+              {item.value}
             </p>
-            <p className="mt-2 text-[11px] text-[var(--ink-muted)]">{item.note}</p>
-          </SpotlightCard>
+            <p className="mt-2 text-[11.5px] text-[var(--ink-muted)]">{item.note}</p>
+          </button>
         ))}
-      </FadeContent>
+      </div>
 
-      {/* Main Two-Column Content */}
-      <FadeContent trigger="mount" duration={0.5} delay={0.12} className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {/* Two-Column Body */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Active Queue */}
         <section className="surface-card rounded-xl lg:col-span-7 overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-hairline)]">
-            <div>
-              <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                Active queue
-              </h2>
-              <p className="text-[12px] text-[var(--ink-muted)]">
-                Open and in-progress complaints awaiting closure
-              </p>
-            </div>
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-hairline)]">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Needs attention
+            </h2>
             <button
               onClick={() => onNavigate('complaints')}
-              className="text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
+              className="text-[12px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
             >
               See all
             </button>
@@ -215,12 +209,21 @@ export function OverviewView({
 
           {activeQueue.length === 0 ? (
             <div className="px-5 py-12 text-center">
-              <p className="text-sm font-medium text-[var(--ink-primary)]">
-                No pending complaints
+              <p className="text-[13.5px] font-medium text-[var(--ink-primary)]">
+                All caught up
               </p>
-              <p className="text-xs text-[var(--ink-muted)] mt-1">
-                Everything in this view is currently resolved.
+              <p className="text-[12.5px] text-[var(--ink-muted)] mt-1">
+                No open or in-progress complaints right now.
               </p>
+              {role === 'student' && (
+                <button
+                  onClick={onOpenNewModal}
+                  className="btn-primary mt-4 inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-medium cursor-pointer"
+                >
+                  <Plus size={14} />
+                  Report an issue
+                </button>
+              )}
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-hairline)]">
@@ -231,13 +234,12 @@ export function OverviewView({
                   className="w-full flex items-center justify-between gap-4 px-5 py-3.5 text-left hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-                        {shortId(c.id)}
-                      </span>
-                      <span className="text-[11px] text-[var(--border-strong)]">•</span>
-                      <span className="font-mono text-[11px] text-[var(--ink-secondary)]">
-                        Block {c.hostel_block}-{c.room_number}
+                    <div className="flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+                      <span className="font-mono">Block {c.hostel_block}-{c.room_number}</span>
+                      <span>·</span>
+                      <span>{formatRelativeTime(c.created_at)}</span>
+                      <span className="hidden sm:inline font-mono opacity-75">
+                        #{shortId(c.id)}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[13.5px] font-medium text-[var(--ink-primary)] truncate">
@@ -245,9 +247,12 @@ export function OverviewView({
                     </p>
                     <div className="mt-1 flex items-center gap-3">
                       <CategoryLabel category={c.category} />
-                      <span className="text-[11px] text-[var(--ink-muted)]">
-                        {formatRelativeTime(c.created_at)}
-                      </span>
+                      {c.warden_note && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+                          <MessageSquareText size={11} />
+                          Note added
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="shrink-0">
@@ -259,16 +264,16 @@ export function OverviewView({
           )}
         </section>
 
-        {/* Right Column: Category Chart + Block Table */}
+        {/* Right Column */}
         <div className="space-y-5 lg:col-span-5">
           <section className="surface-card rounded-xl p-5">
             <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
               By category
             </h2>
-            <p className="text-[12px] text-[var(--ink-muted)] mb-4">
-              Click any bar to filter complaints
+            <p className="text-[12px] text-[var(--ink-muted)] mb-3">
+              Select a bar to filter the list
             </p>
-            <div className="h-48 w-full">
+            <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={categoryData}
@@ -296,11 +301,13 @@ export function OverviewView({
                   />
                   <Bar
                     dataKey="count"
-                    radius={[0, 5, 5, 0]}
-                    barSize={18}
+                    radius={[0, 4, 4, 0]}
+                    barSize={16}
                     className="cursor-pointer"
                     onClick={(data) => {
-                      if (data?.category) onFilterCategory(data.category as ComplaintCategory);
+                      if (data?.category) {
+                        onFilterComplaints({ category: data.category });
+                      }
                     }}
                   >
                     {categoryData.map((entry) => (
@@ -315,14 +322,15 @@ export function OverviewView({
           <section className="surface-card rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-[var(--border-hairline)]">
               <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                Block summary
+                By block
               </h2>
             </div>
             <div className="divide-y divide-[var(--border-hairline)]">
               {blockRows.map((b) => (
-                <div
+                <button
                   key={b.block}
-                  className="flex items-center justify-between px-5 py-3 text-[13px]"
+                  onClick={() => onFilterComplaints({ hostel_block: b.block })}
+                  className="w-full flex items-center justify-between px-5 py-2.5 text-[13px] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
                 >
                   <span className="font-medium text-[var(--ink-primary)]">
                     Block {b.block}
@@ -332,12 +340,12 @@ export function OverviewView({
                     <span>{b.inProgress} active</span>
                     <span className="text-[var(--ink-muted)]">{b.resolved} done</span>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </section>
         </div>
-      </FadeContent>
+      </div>
     </div>
   );
 }

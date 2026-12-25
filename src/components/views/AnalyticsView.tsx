@@ -12,9 +12,6 @@ import {
   Cell,
   Legend,
 } from 'recharts';
-import BlurText from '@/components/BlurText';
-import FadeContent from '@/components/FadeContent';
-import CountUp from '@/components/CountUp';
 import type { ColorMode, Complaint } from '@/types/complaint';
 import {
   CATEGORY_META,
@@ -102,57 +99,67 @@ export function AnalyticsView({ complaints, colorMode }: AnalyticsViewProps) {
     [complaints, colorMode]
   );
 
+  if (complaints.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[var(--ink-primary)]">
+            Analytics
+          </h1>
+          <p className="text-[13px] text-[var(--ink-secondary)] mt-1">
+            Breakdown of volume, status, and resolution time.
+          </p>
+        </div>
+        <div className="surface-card rounded-xl p-12 text-center">
+          <p className="text-[14px] font-medium text-[var(--ink-primary)]">
+            No data yet
+          </p>
+          <p className="text-[12.5px] text-[var(--ink-muted)] mt-1">
+            Charts will appear once complaints are submitted.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
-        <BlurText
-          text="Analytics"
-          trigger="load"
-          animateBy="words"
-          delay={40}
-          stepDuration={0.25}
-          blur={4}
-          distance={10}
-          className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-[var(--ink-primary)]"
-        />
+        <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[var(--ink-primary)]">
+          Analytics
+        </h1>
         <p className="text-[13px] text-[var(--ink-secondary)] mt-1">
-          Live breakdown calculated from current complaint records.
+          Breakdown calculated from current complaint records.
         </p>
       </div>
 
-      <FadeContent trigger="mount" duration={0.4} className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'Total volume', value: stats.total, suffix: '' },
-          { label: 'Open backlog', value: stats.open, suffix: '' },
-          { label: 'Resolution rate', value: stats.resolutionRate, suffix: '%' },
-          { label: 'Avg turnaround', value: stats.avgHours, decimals: 1, suffix: 'h' },
+          { label: 'Total volume', value: `${stats.total}` },
+          { label: 'Open backlog', value: `${stats.open}` },
+          { label: 'Resolution rate', value: `${stats.resolutionRate}%` },
+          { label: 'Avg turnaround', value: `${stats.avgHours.toFixed(1)}h` },
         ].map((card) => (
-          <div key={card.label} className="surface-card rounded-xl p-5">
+          <div key={card.label} className="surface-card rounded-xl p-4 sm:p-5">
             <p className="text-[12px] font-medium text-[var(--ink-secondary)]">
               {card.label}
             </p>
-            <p className="mt-2 text-[28px] font-semibold tracking-tight text-[var(--ink-primary)] leading-none">
-              <CountUp
-                to={card.value}
-                decimals={card.decimals}
-                suffix={card.suffix}
-                duration={0.9}
-                trigger="load"
-              />
+            <p className="mt-2 text-[26px] font-semibold tracking-tight tabular-nums text-[var(--ink-primary)] leading-none">
+              {card.value}
             </p>
           </div>
         ))}
-      </FadeContent>
+      </div>
 
-      <FadeContent trigger="mount" duration={0.45} delay={0.1} className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section className="surface-card rounded-xl p-5 lg:col-span-7">
           <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
-            Complaints by hostel block
+            By hostel block
           </h2>
           <p className="text-[12px] text-[var(--ink-muted)] mb-4">
-            Stacked status distribution across blocks
+            Status breakdown across blocks
           </p>
-          <div className="h-64 w-full">
+          <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byBlock} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
                 <CartesianGrid stroke="var(--border-hairline)" vertical={false} />
@@ -205,17 +212,17 @@ export function AnalyticsView({ complaints, colorMode }: AnalyticsViewProps) {
             Status share
           </h2>
           <p className="text-[12px] text-[var(--ink-muted)] mb-2">
-            Current distribution across workflow stages
+            Distribution across workflow stages
           </p>
-          <div className="h-52 w-full">
+          <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={byStatus}
                   dataKey="value"
                   nameKey="name"
-                  innerRadius={52}
-                  outerRadius={78}
+                  innerRadius={50}
+                  outerRadius={74}
                   paddingAngle={2}
                   stroke="none"
                 >
@@ -239,7 +246,7 @@ export function AnalyticsView({ complaints, colorMode }: AnalyticsViewProps) {
             {byStatus.map((s) => (
               <div key={s.name} className="text-center">
                 <p className="text-[11px] text-[var(--ink-muted)]">{s.name}</p>
-                <p className="text-sm font-semibold text-[var(--ink-primary)] font-mono tabular-nums mt-0.5">
+                <p className="text-[14px] font-semibold text-[var(--ink-primary)] font-mono tabular-nums mt-0.5">
                   {s.value}
                 </p>
               </div>
@@ -255,17 +262,17 @@ export function AnalyticsView({ complaints, colorMode }: AnalyticsViewProps) {
             {byCategory.map((cat) => {
               const pct = stats.total > 0 ? Math.round((cat.count / stats.total) * 100) : 0;
               return (
-                <div key={cat.name} className="py-3 flex items-center gap-4">
+                <div key={cat.name} className="py-2.5 flex items-center gap-4">
                   <span className="w-24 text-[13px] font-medium text-[var(--ink-primary)]">
                     {cat.name}
                   </span>
                   <div className="flex-1 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="h-full rounded-full transition-all duration-300"
                       style={{ width: `${pct}%`, backgroundColor: cat.color }}
                     />
                   </div>
-                  <span className="w-16 text-right font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
+                  <span className="w-16 text-right font-mono text-[12px] tabular-nums text-[var(--ink-secondary)]">
                     {cat.count} ({pct}%)
                   </span>
                 </div>
@@ -273,7 +280,7 @@ export function AnalyticsView({ complaints, colorMode }: AnalyticsViewProps) {
             })}
           </div>
         </section>
-      </FadeContent>
+      </div>
     </div>
   );
 }

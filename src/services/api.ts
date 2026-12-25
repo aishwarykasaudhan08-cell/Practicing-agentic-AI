@@ -1,17 +1,22 @@
 import { DEMO_COMPLAINTS } from '../data/seedData';
 import type {
   ApiConfig,
+  AuthSession,
+  AuthUser,
   ColorMode,
   Complaint,
   ComplaintFilters,
   ComplaintStatus,
   CreateComplaintInput,
   HealthCheckResult,
+  LoginInput,
+  RegisterInput,
   UpdateComplaintInput,
 } from '../types/complaint';
 import { ALLOWED_STATUS_CHOICES } from '../utils/themeConfig';
 
-const CONFIG_KEY = 'dormdesk_api_config_v2';
+const CONFIG_KEY = 'dormdesk_api_config_v3';
+const AUTH_SESSION_KEY = 'dormdesk_auth_session_v1';
 const MOCK_STORE_KEY = 'dormdesk_mock_complaints_v2';
 const COLOR_MODE_KEY = 'dormdesk_color_mode_v1';
 
@@ -19,12 +24,21 @@ const ENV_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.
 
 export const DEFAULT_API_CONFIG: ApiConfig = {
   baseUrl: ENV_BASE_URL || 'http://localhost:5000',
-  authMode: 'dev',
+  authMode: 'bearer',
   devUserId: 'student-1',
   devRole: 'student',
   bearerToken: '',
-  useMockFallback: true,
+  useMockFallback: false,
 };
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
 
 interface ApiEnvelope<T> {
   success?: boolean;
@@ -54,6 +68,20 @@ export function saveApiConfig(config: ApiConfig): void {
   );
 }
 
+export function loadAuthSession(): AuthSession | null {
+  const session = safeParse<AuthSession | null>(localStorage.getItem(AUTH_SESSION_KEY), null);
+  if (!session || !session.token || !session.user?.id) return null;
+  return session;
+}
+
+export function saveAuthSession(session: AuthSession): void {
+  localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+}
+
+export function clearAuthSession(): void {
+  localStorage.removeItem(AUTH_SESSION_KEY);
+}
+
 export function loadColorMode(): ColorMode {
   return localStorage.getItem(COLOR_MODE_KEY) === 'dark' ? 'dark' : 'light';
 }
@@ -62,11 +90,6 @@ export function saveColorMode(mode: ColorMode): void {
   localStorage.setItem(COLOR_MODE_KEY, mode);
 }
 
-/**
- * Auth headers aligned with the deployed backend branch:
- * - Local dev: x-user-id + x-user-role ('student' | 'warden')
- * - After JWT merge: Authorization: Bearer <jwt_token>
- */
 function buildHeaders(config: ApiConfig): HeadersInit {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -80,20 +103,20 @@ function buildHeaders(config: ApiConfig): HeadersInit {
   return headers;
 }
 
-/** Unwraps `{ success: true, data }` envelopes and throws on `{ success: false, message }`. */
 async function unwrapResponse<T>(res: Response): Promise<T> {
   let body: ApiEnvelope<T> | T | null = null;
   try {
     body = (await res.json()) as ApiEnvelope<T> | T;
   } catch {
-    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    if (!res.ok) throw new ApiError(`Request failed (${res.status})`, res.status);
     return undefined as T;
   }
 
   const envelope = body as ApiEnvelope<T>;
   if (!res.ok || envelope?.success === false) {
-    throw new Error(
-      envelope?.message || envelope?.error || `Request failed (${res.status})`
+    throw new ApiError(
+      envelope?.message || envelope?.error || `Request failed (${res.status})`,
+      res.status
     );
   }
 
@@ -119,7 +142,7 @@ export function resetMockStore(): Complaint[] {
 function filterMock(items: Complaint[], config: ApiConfig, filters?: ComplaintFilters): Complaint[] {
   return items
     .filter((c) => {
-      if (config.devRole === 'student' && config.authMode === 'dev' && c.student_id !== config.devUserId) {
+      if (config.devRole === 'student' && c.student_id !== config.devUserId) {
         return false;
       }
       if (filters?.status && c.status !== filters.status) return false;
@@ -137,15 +160,31 @@ function generateUuid(): string {
   return `local-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
-/**
- * API client implementing all 6 Hostel Complaint Tracker endpoints
- * matching the `{ success, data }` / `{ success: false, message }` envelope.
- */
+/** Real JWT authentication endpoints (/api/auth/register and /api/auth/login). */
+export const authApi = {
+  async register(baseUrl: string, input: RegisterInput): Promise<{ user: AuthUser }> {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    return unwrapResponse<{ user: AuthUser }>(res);
+  },
+
+  async login(baseUrl: string, input: LoginInput): Promise<AuthSession> {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    return unwrapResponse<AuthSession>(res);
+  },
+};
+
 export const complaintsApi = {
-  /** 1. GET /api/health -> { status: "ok", database: "connected" } */
-  async healthCheck(config: ApiConfig): Promise<HealthCheckResult> {
+  async healthCheck(baseUrl: string): Promise<HealthCheckResult> {
     const start = performance.now();
-    const url = `${config.baseUrl.replace(/\/+$/, '')}/api/health`;
+    const url = `${baseUrl.replace(/\/+$/, '')}/api/health`;
     try {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 3500);
@@ -153,7 +192,7 @@ export const complaintsApi = {
       window.clearTimeout(timeout);
       const latencyMs = Math.round(performance.now() - start);
       const data = await unwrapResponse<{ status?: string; database?: string }>(res);
-      const dbPart = data?.database ? ` • database: ${data.database}` : '';
+      const dbPart = data?.database ? ` · database ${data.database}` : '';
       return {
         ok: true,
         status: res.status,
@@ -168,39 +207,21 @@ export const complaintsApi = {
         message:
           err instanceof Error && err.name !== 'AbortError'
             ? err.message
-            : 'Unreachable (CORS or server offline)',
+            : 'Could not reach server',
       };
     }
   },
 
-  /** 2. POST /api/complaints (Student) -> 201 created complaint */
   async create(
     config: ApiConfig,
     payload: CreateComplaintInput
   ): Promise<{ data: Complaint; source: 'live' | 'mock' }> {
-    // Client-side validation matching backend rules (5-500 chars)
     const descLen = payload.description.trim().length;
     if (descLen < 5 || descLen > 500) {
-      throw new Error('Description must be between 5 and 500 characters.');
+      throw new ApiError('Description must be between 5 and 500 characters.', 400);
     }
 
-    const url = `${config.baseUrl.replace(/\/+$/, '')}/api/complaints`;
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: buildHeaders(config),
-        body: JSON.stringify({
-          title: payload.title,
-          description: payload.description,
-          category: payload.category,
-          hostel_block: payload.hostel_block,
-          room_number: payload.room_number,
-        }),
-      });
-      const data = await unwrapResponse<Complaint>(res);
-      return { data, source: 'live' };
-    } catch (err) {
-      if (!config.useMockFallback) throw err;
+    if (config.useMockFallback) {
       const now = new Date().toISOString();
       const created: Complaint = {
         id: generateUuid(),
@@ -218,13 +239,33 @@ export const complaintsApi = {
       saveMockStore([created, ...loadMockStore()]);
       return { data: created, source: 'mock' };
     }
+
+    const res = await fetch(`${config.baseUrl.replace(/\/+$/, '')}/api/complaints`, {
+      method: 'POST',
+      headers: buildHeaders(config),
+      body: JSON.stringify({
+        title: payload.title,
+        description: payload.description,
+        category: payload.category,
+        hostel_block: payload.hostel_block,
+        room_number: payload.room_number,
+      }),
+    });
+    const data = await unwrapResponse<Complaint>(res);
+    return { data, source: 'live' };
   },
 
-  /** 3. GET /api/complaints?status=&category=&hostel_block= */
   async list(
     config: ApiConfig,
     filters?: ComplaintFilters
   ): Promise<{ data: Complaint[]; source: 'live' | 'mock' }> {
+    if (config.useMockFallback) {
+      return {
+        data: filterMock(loadMockStore(), config, filters),
+        source: 'mock',
+      };
+    }
+
     const params = new URLSearchParams();
     if (filters?.status) params.set('status', filters.status);
     if (filters?.category) params.set('category', filters.category);
@@ -232,71 +273,53 @@ export const complaintsApi = {
     const qs = params.toString();
     const url = `${config.baseUrl.replace(/\/+$/, '')}/api/complaints${qs ? `?${qs}` : ''}`;
 
-    try {
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: buildHeaders(config),
-      });
-      const data = await unwrapResponse<Complaint[]>(res);
-      return { data: Array.isArray(data) ? data : [], source: 'live' };
-    } catch (err) {
-      if (!config.useMockFallback) throw err;
-      return {
-        data: filterMock(loadMockStore(), config, filters),
-        source: 'mock',
-      };
-    }
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: buildHeaders(config),
+    });
+    const data = await unwrapResponse<Complaint[]>(res);
+    return { data: Array.isArray(data) ? data : [], source: 'live' };
   },
 
-  /** 4. GET /api/complaints/:id */
   async getById(
     config: ApiConfig,
     id: string
   ): Promise<{ data: Complaint; source: 'live' | 'mock' }> {
-    const url = `${config.baseUrl.replace(/\/+$/, '')}/api/complaints/${encodeURIComponent(id)}`;
-    try {
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: buildHeaders(config),
-      });
-      const data = await unwrapResponse<Complaint>(res);
-      return { data, source: 'live' };
-    } catch (err) {
-      if (!config.useMockFallback) throw err;
+    if (config.useMockFallback) {
       const found = loadMockStore().find((c) => c.id === id);
-      if (!found) throw new Error('Complaint not found');
+      if (!found) throw new ApiError('Complaint not found', 404);
       return { data: found, source: 'mock' };
     }
+
+    const res = await fetch(
+      `${config.baseUrl.replace(/\/+$/, '')}/api/complaints/${encodeURIComponent(id)}`,
+      {
+        method: 'GET',
+        headers: buildHeaders(config),
+      }
+    );
+    const data = await unwrapResponse<Complaint>(res);
+    return { data, source: 'live' };
   },
 
-  /** 5. PATCH /api/complaints/:id (Warden only; strict open -> in_progress -> resolved) */
   async update(
     config: ApiConfig,
     id: string,
     payload: UpdateComplaintInput
   ): Promise<{ data: Complaint; source: 'live' | 'mock' }> {
-    const url = `${config.baseUrl.replace(/\/+$/, '')}/api/complaints/${encodeURIComponent(id)}`;
-    try {
-      const res = await fetch(url, {
-        method: 'PATCH',
-        headers: buildHeaders(config),
-        body: JSON.stringify(payload),
-      });
-      const data = await unwrapResponse<Complaint>(res);
-      return { data, source: 'live' };
-    } catch (err) {
-      if (!config.useMockFallback) throw err;
+    if (config.useMockFallback) {
       const now = new Date().toISOString();
       const store = loadMockStore();
       const idx = store.findIndex((c) => c.id === id);
-      if (idx === -1) throw new Error('Complaint not found');
+      if (idx === -1) throw new ApiError('Complaint not found', 404);
       const current = store[idx];
 
       if (payload.status) {
         const allowed = ALLOWED_STATUS_CHOICES[current.status];
         if (!allowed.includes(payload.status as ComplaintStatus)) {
-          throw new Error(
-            `Invalid status transition: ${current.status} → ${payload.status}`
+          throw new ApiError(
+            `Cannot move from ${current.status} directly to ${payload.status}.`,
+            400
           );
         }
       }
@@ -312,25 +335,36 @@ export const complaintsApi = {
       saveMockStore(store);
       return { data: updated, source: 'mock' };
     }
+
+    const res = await fetch(
+      `${config.baseUrl.replace(/\/+$/, '')}/api/complaints/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        headers: buildHeaders(config),
+        body: JSON.stringify(payload),
+      }
+    );
+    const data = await unwrapResponse<Complaint>(res);
+    return { data, source: 'live' };
   },
 
-  /** 6. DELETE /api/complaints/:id -> { id } */
   async remove(
     config: ApiConfig,
     id: string
   ): Promise<{ id: string; source: 'live' | 'mock' }> {
-    const url = `${config.baseUrl.replace(/\/+$/, '')}/api/complaints/${encodeURIComponent(id)}`;
-    try {
-      const res = await fetch(url, {
-        method: 'DELETE',
-        headers: buildHeaders(config),
-      });
-      const data = await unwrapResponse<{ id?: string }>(res);
-      return { id: data?.id || id, source: 'live' };
-    } catch (err) {
-      if (!config.useMockFallback) throw err;
+    if (config.useMockFallback) {
       saveMockStore(loadMockStore().filter((c) => c.id !== id));
       return { id, source: 'mock' };
     }
+
+    const res = await fetch(
+      `${config.baseUrl.replace(/\/+$/, '')}/api/complaints/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        headers: buildHeaders(config),
+      }
+    );
+    const data = await unwrapResponse<{ id?: string }>(res);
+    return { id: data?.id || id, source: 'live' };
   },
 };

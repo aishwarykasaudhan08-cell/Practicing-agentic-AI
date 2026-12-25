@@ -13,6 +13,35 @@ export type ColorMode = 'light' | 'dark';
 
 export type AuthMode = 'dev' | 'bearer';
 
+/** Authenticated user object returned by /api/auth/register and /api/auth/login. */
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  hostel_block: string;
+  room_number: string;
+  created_at?: string;
+}
+
+export interface AuthSession {
+  token: string;
+  user: AuthUser;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+  hostel_block?: string;
+  room_number?: string;
+}
+
 /**
  * Exact complaint object returned by the Hostel Complaint Tracker backend API.
  */

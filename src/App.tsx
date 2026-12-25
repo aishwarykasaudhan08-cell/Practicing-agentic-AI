@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ApiError,
+  clearAuthSession,
   complaintsApi,
   loadApiConfig,
+  loadAuthSession,
   loadColorMode,
   resetMockStore,
   saveApiConfig,
+  saveAuthSession,
   saveColorMode,
 } from '@/services/api';
 import type {
   ActiveRoute,
   ApiConfig,
+  AuthSession,
   ColorMode,
   Complaint,
   ComplaintFilters,
@@ -20,6 +25,7 @@ import type {
 } from '@/types/complaint';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
+import { AuthView } from '@/components/views/AuthView';
 import { OverviewView } from '@/components/views/OverviewView';
 import { ComplaintsView } from '@/components/views/ComplaintsView';
 import { AnalyticsView } from '@/components/views/AnalyticsView';
@@ -30,10 +36,13 @@ import { ToastStack, type ToastMessage } from '@/components/ui/ToastStack';
 
 export default function App() {
   const [config, setConfig] = useState<ApiConfig>(() => loadApiConfig());
+  const [session, setSession] = useState<AuthSession | null>(() => loadAuthSession());
+  const [isDemo, setIsDemo] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState<string | undefined>();
+
   const [colorMode, setColorMode] = useState<ColorMode>(() => loadColorMode());
   const [complaints, setComplaints] = useState<Complaint[]>([]);
-  const [dataSource, setDataSource] = useState<'live' | 'mock'>('mock');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>('overview');
   const [filters, setFilters] = useState<ComplaintFilters>({
@@ -48,10 +57,39 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  const effectiveRole: UserRole = isDemo
+    ? config.devRole
+    : session?.user.role ?? 'student';
+
+  const effectiveUserId: string = isDemo
+    ? config.devUserId
+    : session?.user.id ?? '';
+
+  const requestConfig: ApiConfig = isDemo
+    ? { ...config, authMode: 'dev', useMockFallback: true }
+    : {
+        ...config,
+        authMode: 'bearer',
+        bearerToken: session?.token ?? '',
+        useMockFallback: false,
+      };
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', colorMode);
     saveColorMode(colorMode);
   }, [colorMode]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (settingsOpen) setSettingsOpen(false);
+      else if (newModalOpen) setNewModalOpen(false);
+      else if (selectedComplaint) setSelectedComplaint(null);
+      else if (mobileOpen) setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [settingsOpen, newModalOpen, selectedComplaint, mobileOpen]);
 
   const notify = useCallback(
     (title: string, description?: string, type: ToastMessage['type'] = 'info') => {
@@ -64,29 +102,75 @@ export default function App() {
     []
   );
 
+  const handleUnauthorized = useCallback(() => {
+    clearAuthSession();
+    setSession(null);
+    setSelectedComplaint(null);
+    setComplaints([]);
+    setSessionNotice('Your session expired. Please sign in again.');
+  }, []);
+
   const fetchComplaints = useCallback(
     async (activeConfig: ApiConfig, activeFilters: ComplaintFilters) => {
       setLoading(true);
       try {
         const res = await complaintsApi.list(activeConfig, activeFilters);
         setComplaints(res.data);
-        setDataSource(res.source);
       } catch (err) {
+        if (err instanceof ApiError && err.status === 401 && !activeConfig.useMockFallback) {
+          handleUnauthorized();
+          return;
+        }
         notify(
           'Could not load complaints',
-          err instanceof Error ? err.message : 'Check API URL and auth headers.',
+          err instanceof Error ? err.message : 'Check your connection and try again.',
           'error'
         );
       } finally {
         setLoading(false);
       }
     },
-    [notify]
+    [notify, handleUnauthorized]
   );
 
   useEffect(() => {
-    fetchComplaints(config, filters);
-  }, [config, filters, fetchComplaints]);
+    if (!session && !isDemo) return;
+    void fetchComplaints(requestConfig, filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.token, isDemo, config.baseUrl, config.devRole, config.devUserId, filters]);
+
+  const handleAuthenticated = (nextSession: AuthSession) => {
+    saveAuthSession(nextSession);
+    setSession(nextSession);
+    setIsDemo(false);
+    setSessionNotice(undefined);
+    setActiveRoute('overview');
+    setFilters({ status: '', category: '', hostel_block: '' });
+  };
+
+  const handleEnterDemo = (role: UserRole) => {
+    const next: ApiConfig = {
+      ...config,
+      devRole: role,
+      devUserId: role === 'warden' ? 'warden-1' : 'student-1',
+    };
+    setConfig(next);
+    saveApiConfig(next);
+    setIsDemo(true);
+    setSessionNotice(undefined);
+    setActiveRoute('overview');
+    setFilters({ status: '', category: '', hostel_block: '' });
+  };
+
+  const handleSignOut = () => {
+    clearAuthSession();
+    setSession(null);
+    setIsDemo(false);
+    setComplaints([]);
+    setSelectedComplaint(null);
+    setSearchQuery('');
+    setSessionNotice(undefined);
+  };
 
   const handleRoleChange = (nextRole: UserRole) => {
     const next: ApiConfig = {
@@ -97,58 +181,48 @@ export default function App() {
     setConfig(next);
     saveApiConfig(next);
     setSelectedComplaint(null);
-    notify(
-      `Switched to ${nextRole}`,
-      nextRole === 'warden'
-        ? 'Showing all blocks with PATCH / DELETE access.'
-        : `Showing complaints for ${next.devUserId}.`,
-      'info'
-    );
   };
 
   const handleSaveConfig = (next: ApiConfig) => {
     const cleaned = { ...next, baseUrl: next.baseUrl.replace(/\/+$/, '') };
     setConfig(cleaned);
     saveApiConfig(cleaned);
-    notify('API settings saved', `Base URL: ${cleaned.baseUrl}`, 'success');
+    notify('Connection updated', cleaned.baseUrl, 'success');
   };
 
   const handleCreate = async (payload: CreateComplaintInput) => {
-    const res = await complaintsApi.create(config, payload);
-    setDataSource(res.source);
+    const res = await complaintsApi.create(requestConfig, payload);
     setComplaints((prev) => [res.data, ...prev]);
-    notify(
-      'Complaint submitted',
-      res.source === 'live'
-        ? 'Saved to backend API.'
-        : 'Saved locally in demo fallback mode.',
-      'success'
-    );
+    notify('Complaint submitted', payload.title, 'success');
     setSelectedComplaint(res.data);
   };
 
   const handleSelectComplaint = async (c: Complaint) => {
     setSelectedComplaint(c);
     try {
-      const res = await complaintsApi.getById(config, c.id);
+      const res = await complaintsApi.getById(requestConfig, c.id);
       setSelectedComplaint(res.data);
-      setDataSource(res.source);
-    } catch {
-      // Keep the already loaded row open if detail refetch fails
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && !isDemo) {
+        handleUnauthorized();
+      }
     }
   };
 
   const handleUpdate = async (id: string, payload: UpdateComplaintInput) => {
     try {
-      const res = await complaintsApi.update(config, id, payload);
-      setDataSource(res.source);
+      const res = await complaintsApi.update(requestConfig, id, payload);
       setComplaints((prev) => prev.map((c) => (c.id === id ? res.data : c)));
       setSelectedComplaint((prev) => (prev?.id === id ? res.data : prev));
-      notify('Complaint updated', `Status: ${res.data.status}`, 'success');
+      notify('Update saved', res.data.title, 'success');
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && !isDemo) {
+        handleUnauthorized();
+        return;
+      }
       notify(
-        'Update failed',
-        err instanceof Error ? err.message : 'Warden access required.',
+        'Could not update complaint',
+        err instanceof Error ? err.message : 'Only wardens can update status.',
         'error'
       );
     }
@@ -160,14 +234,17 @@ export default function App() {
 
   const handleDelete = async (complaint: Complaint) => {
     try {
-      const res = await complaintsApi.remove(config, complaint.id);
-      setDataSource(res.source);
+      await complaintsApi.remove(requestConfig, complaint.id);
       setComplaints((prev) => prev.filter((c) => c.id !== complaint.id));
-      notify('Complaint deleted', complaint.title, 'info');
+      notify('Complaint removed', complaint.title, 'info');
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && !isDemo) {
+        handleUnauthorized();
+        return;
+      }
       notify(
-        'Delete failed',
-        err instanceof Error ? err.message : 'Only owner (while open) or warden can delete.',
+        'Could not delete complaint',
+        err instanceof Error ? err.message : 'Only open own complaints or wardens can delete.',
         'error'
       );
     }
@@ -175,10 +252,36 @@ export default function App() {
 
   const handleResetDemo = () => {
     resetMockStore();
-    void fetchComplaints(config, filters);
+    void fetchComplaints(requestConfig, filters);
     setSelectedComplaint(null);
     notify('Demo data reset', 'Restored sample complaints.', 'info');
   };
+
+  if (!session && !isDemo) {
+    return (
+      <>
+        <AuthView
+          baseUrl={config.baseUrl}
+          colorMode={colorMode}
+          sessionNotice={sessionNotice}
+          onToggleColorMode={() =>
+            setColorMode((m) => (m === 'light' ? 'dark' : 'light'))
+          }
+          onAuthenticated={handleAuthenticated}
+          onEnterDemo={handleEnterDemo}
+          onUpdateBaseUrl={(url) => {
+            const next = { ...config, baseUrl: url };
+            setConfig(next);
+            saveApiConfig(next);
+          }}
+        />
+        <ToastStack
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
 
   const openCount = complaints.filter((c) => c.status !== 'resolved').length;
 
@@ -193,16 +296,17 @@ export default function App() {
           }
         }}
         openCount={openCount}
-        role={config.devRole}
-        userId={config.devUserId}
+        role={effectiveRole}
+        user={isDemo ? null : session?.user ?? null}
+        isDemo={isDemo}
         onRoleChange={handleRoleChange}
+        onSignOut={handleSignOut}
         colorMode={colorMode}
         onToggleColorMode={() =>
           setColorMode((m) => (m === 'light' ? 'dark' : 'light'))
         }
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenNewModal={() => setNewModalOpen(true)}
-        dataSource={dataSource}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />
@@ -210,31 +314,37 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         <TopBar
           activeRoute={activeRoute}
+          role={effectiveRole}
           searchQuery={searchQuery}
           onSearchChange={(q) => {
             setSearchQuery(q);
             if (q && activeRoute !== 'complaints') setActiveRoute('complaints');
           }}
-          dataSource={dataSource}
+          isDemo={isDemo}
           loading={loading}
-          onRefresh={() => void fetchComplaints(config, filters)}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onRefresh={() => void fetchComplaints(requestConfig, filters)}
           onOpenMobileMenu={() => setMobileOpen(true)}
           onOpenNewModal={() => setNewModalOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-[1220px] flex-1 px-4 py-6 sm:px-6 sm:py-7">
+        <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-6 sm:px-6 sm:py-7">
           {activeRoute === 'overview' && (
             <OverviewView
               complaints={complaints}
-              role={config.devRole}
-              userId={config.devUserId}
+              role={effectiveRole}
+              displayName={
+                isDemo
+                  ? effectiveRole === 'warden'
+                    ? 'Warden'
+                    : 'Student'
+                  : session?.user.name.split(' ')[0] ?? ''
+              }
               colorMode={colorMode}
               onNavigate={setActiveRoute}
               onOpenNewModal={() => setNewModalOpen(true)}
               onSelectComplaint={(c) => void handleSelectComplaint(c)}
-              onFilterCategory={(cat) => {
-                setFilters({ status: '', category: cat, hostel_block: '' });
+              onFilterComplaints={(next) => {
+                setFilters({ status: '', category: '', hostel_block: '', ...next });
                 setActiveRoute('complaints');
               }}
             />
@@ -246,8 +356,8 @@ export default function App() {
               filters={filters}
               onFiltersChange={setFilters}
               searchQuery={searchQuery}
-              role={config.devRole}
-              userId={config.devUserId}
+              role={effectiveRole}
+              userId={effectiveUserId}
               loading={loading}
               onSelectComplaint={(c) => void handleSelectComplaint(c)}
               onDeleteComplaint={(c) => void handleDelete(c)}
@@ -265,14 +375,16 @@ export default function App() {
 
       <NewComplaintModal
         open={newModalOpen}
+        defaultBlock={session?.user.hostel_block || 'A'}
+        defaultRoom={session?.user.room_number || ''}
         onClose={() => setNewModalOpen(false)}
         onSubmit={handleCreate}
       />
 
       <ComplaintDetailDrawer
         complaint={selectedComplaint}
-        role={config.devRole}
-        userId={config.devUserId}
+        role={effectiveRole}
+        userId={effectiveUserId}
         onClose={() => setSelectedComplaint(null)}
         onUpdate={handleUpdate}
         onDelete={handleDelete}
@@ -282,6 +394,7 @@ export default function App() {
         key={settingsOpen ? 'open' : 'closed'}
         open={settingsOpen}
         config={config}
+        isDemo={isDemo}
         onClose={() => setSettingsOpen(false)}
         onSave={handleSaveConfig}
         onResetDemoData={handleResetDemo}

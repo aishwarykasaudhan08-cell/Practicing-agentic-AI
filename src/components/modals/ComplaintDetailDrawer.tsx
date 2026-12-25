@@ -12,6 +12,7 @@ import {
   STATUS_META,
   STATUS_OPTIONS,
   formatDateTime,
+  shortId,
 } from '@/utils/themeConfig';
 import { CategoryLabel, StatusTag } from '@/components/ui/Badges';
 
@@ -35,11 +36,13 @@ export function ComplaintDetailDrawer({
   const [status, setStatus] = useState<ComplaintStatus>('open');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (complaint) {
       setStatus(complaint.status);
       setNote(complaint.warden_note ?? '');
+      setConfirmDelete(false);
     }
   }, [complaint]);
 
@@ -67,14 +70,16 @@ export function ComplaintDetailDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/35 backdrop-blur-[1px]"
           />
 
           <motion.aside
+            role="dialog"
+            aria-modal="true"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 flex h-full w-full max-w-md flex-col bg-[var(--bg-surface)] border-l border-[var(--border-hairline)]"
             style={{ boxShadow: 'var(--shadow-float)' }}
           >
@@ -100,22 +105,28 @@ export function ComplaintDetailDrawer({
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5">
-              {/* 3-Step Status Progress */}
+              {/* 3-Step Status Bar */}
               <div>
                 <p className="text-[11px] font-medium text-[var(--ink-muted)] mb-2.5">
-                  Progress
+                  Status
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {STATUS_OPTIONS.map((s) => {
                     const meta = STATUS_META[s];
                     const activeStep = STATUS_META[complaint.status].step;
                     const reached = activeStep >= meta.step;
+                    const dotVar =
+                      s === 'open'
+                        ? 'var(--status-open-dot)'
+                        : s === 'in_progress'
+                          ? 'var(--status-progress-dot)'
+                          : 'var(--status-resolved-dot)';
                     return (
                       <div key={s} className="space-y-1.5">
                         <div
                           className="h-1.5 rounded-full transition-colors"
                           style={{
-                            backgroundColor: reached ? meta.dot : 'var(--border-hairline)',
+                            backgroundColor: reached ? dotVar : 'var(--border-hairline)',
                           }}
                         />
                         <p
@@ -142,66 +153,55 @@ export function ComplaintDetailDrawer({
                 </p>
               </div>
 
-              {/* Metadata Grid */}
+              {/* Metadata */}
               <div className="surface-subtle rounded-xl divide-y divide-[var(--border-hairline)] text-[12.5px]">
                 <div className="flex items-center justify-between px-3.5 py-2.5">
-                  <span className="text-[var(--ink-muted)]">Ticket ID</span>
-                  <span className="font-mono text-[11px] text-[var(--ink-primary)] truncate max-w-[200px]">
-                    {complaint.id}
+                  <span className="text-[var(--ink-muted)]">Reference</span>
+                  <span className="font-mono text-[12px] text-[var(--ink-primary)]">
+                    #{shortId(complaint.id)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-3.5 py-2.5">
                   <span className="text-[var(--ink-muted)]">Location</span>
-                  <span className="font-mono text-[var(--ink-primary)]">
+                  <span className="font-mono text-[12px] text-[var(--ink-primary)]">
                     Block {complaint.hostel_block}, Room {complaint.room_number}
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-3.5 py-2.5">
-                  <span className="text-[var(--ink-muted)]">Student ID</span>
-                  <span className="font-mono text-[var(--ink-primary)]">
-                    {complaint.student_id}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between px-3.5 py-2.5">
-                  <span className="text-[var(--ink-muted)]">Created</span>
+                  <span className="text-[var(--ink-muted)]">Reported</span>
                   <span className="text-[var(--ink-secondary)]">
                     {formatDateTime(complaint.created_at)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-3.5 py-2.5">
-                  <span className="text-[var(--ink-muted)]">Updated</span>
+                  <span className="text-[var(--ink-muted)]">Last updated</span>
                   <span className="text-[var(--ink-secondary)]">
                     {formatDateTime(complaint.updated_at)}
                   </span>
                 </div>
               </div>
 
-              {/* Warden Note (Student read-only view) */}
+              {/* Student view: Warden note */}
               {role === 'student' && (
                 <div>
                   <p className="text-[11px] font-medium text-[var(--ink-muted)] mb-1.5">
                     Warden note
                   </p>
                   <div className="surface-subtle rounded-xl px-3.5 py-3 text-[13px] text-[var(--ink-secondary)]">
-                    {complaint.warden_note || 'No note added by the warden yet.'}
+                    {complaint.warden_note || 'No note from the warden yet.'}
                   </div>
                 </div>
               )}
 
-              {/* Warden PATCH Form */}
+              {/* Warden update form */}
               {role === 'warden' && (
                 <form
                   onSubmit={handleSave}
                   className="surface-subtle rounded-xl p-4 space-y-3"
                 >
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[var(--ink-primary)]">
-                      Update status &amp; note
-                    </p>
-                    <span className="font-mono text-[10px] text-[var(--ink-muted)]">
-                      PATCH
-                    </span>
-                  </div>
+                  <p className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                    Update status and note
+                  </p>
 
                   <select
                     value={status}
@@ -214,50 +214,84 @@ export function ComplaintDetailDrawer({
                       </option>
                     ))}
                   </select>
-                  <p className="text-[11px] text-[var(--ink-muted)] -mt-1">
-                    {complaint.status === 'resolved'
-                      ? 'Resolved complaints cannot move backward. You can still edit the note.'
-                      : 'Transitions strictly advance one step: Open → In Progress → Resolved.'}
-                  </p>
+
+                  {complaint.status === 'resolved' && (
+                    <p className="text-[11.5px] text-[var(--ink-muted)]">
+                      Resolved complaints cannot be reopened, though you can still edit the note.
+                    </p>
+                  )}
 
                   <textarea
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     rows={3}
-                    placeholder="Electrician assigned..."
+                    placeholder="Add a note for the student (e.g. Electrician scheduled for 4 PM)"
                     className="input-field w-full rounded-lg px-3 py-2 text-[13px] resize-none"
                   />
 
                   <button
                     type="submit"
                     disabled={saving}
-                    className="btn-primary w-full inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium cursor-pointer disabled:opacity-60"
+                    className="btn-primary w-full inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12.5px] font-medium cursor-pointer"
                   >
                     <Check size={14} />
-                    {saving ? 'Saving…' : 'Save changes'}
+                    {saving ? 'Saving…' : 'Save update'}
                   </button>
                 </form>
               )}
             </div>
 
-            {/* Footer */}
+            {/* Footer delete with inline confirmation */}
             {canDelete && (
-              <div className="border-t border-[var(--border-hairline)] px-5 py-3.5 flex items-center justify-between">
-                <p className="text-[11px] text-[var(--ink-muted)]">
-                  {role === 'warden'
-                    ? 'Warden can remove any complaint'
-                    : 'Students can delete while status is open'}
-                </p>
-                <button
-                  onClick={async () => {
-                    await onDelete(complaint);
-                    onClose();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/25 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-500/10 cursor-pointer"
-                >
-                  <Trash2 size={13} />
-                  Delete
-                </button>
+              <div className="border-t border-[var(--border-hairline)] px-5 py-3.5 flex items-center justify-between gap-3">
+                {confirmDelete ? (
+                  <>
+                    <p className="text-[12px] font-medium text-[var(--ink-primary)]">
+                      Delete this complaint permanently?
+                    </p>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setConfirmDelete(false)}
+                        className="btn-ghost rounded-lg px-2.5 py-1.5 text-[12px] font-medium cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await onDelete(complaint);
+                          onClose();
+                        }}
+                        className="rounded-lg px-3 py-1.5 text-[12px] font-medium cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--danger-bg)',
+                          color: 'var(--danger)',
+                          border: '1px solid var(--danger-border)',
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[11.5px] text-[var(--ink-muted)]">
+                      {role === 'warden'
+                        ? 'Warden can remove any record'
+                        : 'Available while status is open'}
+                    </p>
+                    <button
+                      onClick={() => setConfirmDelete(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium cursor-pointer"
+                      style={{
+                        color: 'var(--danger)',
+                        border: '1px solid var(--danger-border)',
+                      }}
+                    >
+                      <Trash2 size={13} />
+                      Remove
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </motion.aside>
