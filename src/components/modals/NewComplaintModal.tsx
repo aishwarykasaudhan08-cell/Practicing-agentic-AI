@@ -5,7 +5,7 @@ import type { ComplaintCategory, CreateComplaintInput } from '@/types/complaint'
 import {
   CATEGORY_META,
   CATEGORY_OPTIONS,
-  HOSTEL_BLOCKS,
+  HOSTEL_SUGGESTIONS,
 } from '@/utils/themeConfig';
 
 interface NewComplaintModalProps {
@@ -52,9 +52,14 @@ export function NewComplaintModal({
     e.preventDefault();
     const trimmedTitle = title.trim();
     const trimmedDesc = description.trim();
+    const trimmedBlock = hostelBlock.trim();
     const trimmedRoom = roomNumber.trim();
     if (!trimmedTitle) {
       setError('Enter a short title for the issue.');
+      return;
+    }
+    if (!trimmedBlock) {
+      setError('Enter your hostel or block.');
       return;
     }
     if (!trimmedRoom) {
@@ -167,18 +172,20 @@ export function NewComplaintModal({
                   >
                     Block
                   </label>
-                  <select
+                  <input
                     id="complaint-block"
+                    type="text"
+                    list="complaint-block-options"
                     value={hostelBlock}
                     onChange={(e) => setHostelBlock(e.target.value)}
+                    placeholder="A or Raman Bhawan"
                     className="input-field w-full rounded-lg px-3 py-2 text-[13px]"
-                  >
-                    {HOSTEL_BLOCKS.map((b) => (
-                      <option key={b} value={b}>
-                        Block {b}
-                      </option>
+                  />
+                  <datalist id="complaint-block-options">
+                    {HOSTEL_SUGGESTIONS.map((b) => (
+                      <option key={b} value={b} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
                 <div>
                   <label

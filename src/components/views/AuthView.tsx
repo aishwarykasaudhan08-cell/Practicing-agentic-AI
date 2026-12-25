@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Building2, Eye, EyeOff, Sun, Moon, Settings2 } from 'lucide-react';
 import { authApi, complaintsApi } from '@/services/api';
 import type { AuthSession, ColorMode, UserRole } from '@/types/complaint';
-import { HOSTEL_BLOCKS } from '@/utils/themeConfig';
+import { HOSTEL_SUGGESTIONS } from '@/utils/themeConfig';
 
 interface AuthViewProps {
   baseUrl: string;
@@ -59,6 +59,10 @@ export function AuthView({
       }
       if (password.length < 8) {
         setError('Password must be at least 8 characters.');
+        return;
+      }
+      if (new TextEncoder().encode(password).length > 72) {
+        setError('Password must not exceed 72 bytes.');
         return;
       }
     } else if (!password) {
@@ -280,18 +284,20 @@ export function AuthView({
                       >
                         Hostel block
                       </label>
-                      <select
+                      <input
                         id="auth-block"
+                        type="text"
+                        list="auth-block-options"
                         value={hostelBlock}
                         onChange={(e) => setHostelBlock(e.target.value)}
+                        placeholder="A or Raman Bhawan"
                         className="input-field w-full rounded-lg px-3 py-2 text-[13.5px]"
-                      >
-                        {HOSTEL_BLOCKS.map((b) => (
-                          <option key={b} value={b}>
-                            Block {b}
-                          </option>
+                      />
+                      <datalist id="auth-block-options">
+                        {HOSTEL_SUGGESTIONS.map((b) => (
+                          <option key={b} value={b} />
                         ))}
-                      </select>
+                      </datalist>
                     </div>
                     <div>
                       <label

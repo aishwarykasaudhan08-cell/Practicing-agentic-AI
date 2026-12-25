@@ -19,10 +19,11 @@ import type {
 import {
   CATEGORY_META,
   CATEGORY_OPTIONS,
-  HOSTEL_BLOCKS,
   STATUS_META,
   STATUS_OPTIONS,
+  buildBlockOptions,
   exportComplaintsToCsv,
+  formatBlockLabel,
   formatRelativeTime,
   shortId,
 } from '@/utils/themeConfig';
@@ -71,6 +72,11 @@ export function ComplaintsView({
         .includes(q)
     );
   }, [complaints, searchQuery]);
+
+  const blockOptions = useMemo(
+    () => buildBlockOptions([filters.hostel_block, ...complaints.map((c) => c.hostel_block)]),
+    [complaints, filters.hostel_block]
+  );
 
   const hasFilters = Boolean(filters.status || filters.category || filters.hostel_block);
 
@@ -203,9 +209,9 @@ export function ComplaintsView({
             aria-label="Filter by block"
           >
             <option value="">All blocks</option>
-            {HOSTEL_BLOCKS.map((b) => (
+            {blockOptions.map((b) => (
               <option key={b} value={b}>
-                Block {b}
+                {formatBlockLabel(b)}
               </option>
             ))}
           </select>
@@ -416,10 +422,10 @@ export function ComplaintsView({
                       className="surface-card rounded-lg p-3.5 cursor-pointer hover:border-[var(--border-strong)] transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--ink-muted)]">
-                        <span>
-                          Block {c.hostel_block}-{c.room_number}
+                        <span className="truncate">
+                          {formatBlockLabel(c.hostel_block)}-{c.room_number}
                         </span>
-                        <span>{formatRelativeTime(c.created_at)}</span>
+                        <span className="shrink-0">{formatRelativeTime(c.created_at)}</span>
                       </div>
                       <p className="mt-1.5 text-[13px] font-medium text-[var(--ink-primary)] leading-snug">
                         {c.title}
@@ -433,19 +439,62 @@ export function ComplaintsView({
                           </span>
                         )}
                       </div>
-                      {role === 'warden' && status !== 'resolved' && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onUpdateStatus(
-                              c.id,
-                              status === 'open' ? 'in_progress' : 'resolved'
-                            );
-                          }}
-                          className="mt-2.5 w-full rounded-md border border-[var(--border-hairline)] py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] cursor-pointer"
+                      {((role === 'warden' && status !== 'resolved') || canDelete(c)) && (
+                        <div
+                          className="mt-2.5 flex items-center gap-1.5"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          Move to {status === 'open' ? 'In Progress' : 'Resolved'}
-                        </button>
+                          {confirmDeleteId === c.id ? (
+                            <>
+                              <button
+                                onClick={() => {
+                                  onDeleteComplaint(c);
+                                  setConfirmDeleteId(null);
+                                }}
+                                className="flex-1 rounded-md py-1 text-[11px] font-medium cursor-pointer"
+                                style={{
+                                  backgroundColor: 'var(--danger-bg)',
+                                  color: 'var(--danger)',
+                                  border: '1px solid var(--danger-border)',
+                                }}
+                              >
+                                Confirm delete
+                              </button>
+                              <button
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="rounded-md px-2.5 py-1 text-[11px] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              {role === 'warden' && status !== 'resolved' && (
+                                <button
+                                  onClick={() =>
+                                    onUpdateStatus(
+                                      c.id,
+                                      status === 'open' ? 'in_progress' : 'resolved'
+                                    )
+                                  }
+                                  className="flex-1 rounded-md border border-[var(--border-hairline)] py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] cursor-pointer"
+                                >
+                                  Move to {status === 'open' ? 'In Progress' : 'Resolved'}
+                                </button>
+                              )}
+                              {canDelete(c) && (
+                                <button
+                                  onClick={() => setConfirmDeleteId(c.id)}
+                                  className="rounded-md p-1.5 text-[var(--ink-muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-bg)] cursor-pointer"
+                                  title="Delete complaint"
+                                  aria-label={`Delete ${c.title}`}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
                       )}
                     </div>
                   ))}
@@ -469,8 +518,8 @@ export function ComplaintsView({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-                    Block {c.hostel_block}-{c.room_number}
+                  <span className="font-mono text-[11px] text-[var(--ink-muted)] truncate">
+                    {formatBlockLabel(c.hostel_block)}-{c.room_number}
                   </span>
                   <StatusTag status={c.status} />
                 </div>
@@ -481,11 +530,53 @@ export function ComplaintsView({
                   {c.description}
                 </p>
               </div>
-              <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[12px]">
+              <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[12px]">
                 <CategoryLabel category={c.category} />
-                <span className="text-[11px] text-[var(--ink-muted)]">
-                  {formatRelativeTime(c.created_at)}
-                </span>
+                <div
+                  className="flex items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {confirmDeleteId === c.id ? (
+                    <>
+                      <button
+                        onClick={() => {
+                          onDeleteComplaint(c);
+                          setConfirmDeleteId(null);
+                        }}
+                        className="rounded-md px-2 py-0.5 text-[11px] font-medium cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--danger-bg)',
+                          color: 'var(--danger)',
+                          border: '1px solid var(--danger-border)',
+                        }}
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="rounded-md px-1.5 py-0.5 text-[11px] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[11px] text-[var(--ink-muted)]">
+                        {formatRelativeTime(c.created_at)}
+                      </span>
+                      {canDelete(c) && (
+                        <button
+                          onClick={() => setConfirmDeleteId(c.id)}
+                          className="rounded-md p-1 text-[var(--ink-muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-bg)] cursor-pointer"
+                          title="Delete complaint"
+                          aria-label={`Delete ${c.title}`}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </article>
           ))}

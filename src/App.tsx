@@ -205,6 +205,14 @@ export default function App() {
     } catch (err) {
       if (err instanceof ApiError && err.status === 401 && !isDemo) {
         handleUnauthorized();
+        return;
+      }
+      if (!isDemo) {
+        notify(
+          'Could not refresh details',
+          err instanceof Error ? err.message : 'Showing cached complaint data.',
+          'info'
+        );
       }
     }
   };

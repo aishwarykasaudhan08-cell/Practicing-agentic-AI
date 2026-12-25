@@ -6,6 +6,44 @@ import type {
 
 export const HOSTEL_BLOCKS = ['A', 'B', 'C', 'D'] as const;
 
+export const HOSTEL_SUGGESTIONS = [
+  'A',
+  'B',
+  'C',
+  'D',
+  'Raman Bhawan',
+  'Subhash Bhawan',
+  'Visveswaraya Bhawan',
+  'Tagore Bhawan',
+  'Ambedkar Bhawan',
+  'Tilak Bhawan',
+  'Ramanujam Bhawan',
+  'Saraswati Bhawan',
+  'Sarojani Bhawan',
+  'Kalpna Chawala Bhawan',
+  'Kasturaba Bhawan',
+] as const;
+
+export function buildBlockOptions(extraValues: (string | undefined)[] = []): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const val of [...HOSTEL_BLOCKS, ...extraValues]) {
+    const trimmed = typeof val === 'string' ? val.trim() : '';
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
+export function formatBlockLabel(block: string): string {
+  const trimmed = (block || '').trim();
+  if (!trimmed) return 'Unknown block';
+  if (/block|bhawan|hostel/i.test(trimmed)) return trimmed;
+  return `Block ${trimmed}`;
+}
+
 export const CATEGORY_OPTIONS: ComplaintCategory[] = [
   'electrical',
   'plumbing',

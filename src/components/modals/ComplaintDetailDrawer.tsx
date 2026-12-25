@@ -11,6 +11,7 @@ import {
   ALLOWED_STATUS_CHOICES,
   STATUS_META,
   STATUS_OPTIONS,
+  formatBlockLabel,
   formatDateTime,
   shortId,
 } from '@/utils/themeConfig';
@@ -175,7 +176,7 @@ export function ComplaintDetailDrawer({
                 <div className="flex items-center justify-between px-3.5 py-2.5">
                   <span className="text-[var(--ink-muted)]">Location</span>
                   <span className="font-mono text-[12px] text-[var(--ink-primary)]">
-                    Block {complaint.hostel_block}, Room {complaint.room_number}
+                    {formatBlockLabel(complaint.hostel_block)}, Room {complaint.room_number}
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-3.5 py-2.5">

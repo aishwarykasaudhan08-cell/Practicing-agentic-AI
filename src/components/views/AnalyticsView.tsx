@@ -16,9 +16,10 @@ import type { ColorMode, Complaint } from '@/types/complaint';
 import {
   CATEGORY_META,
   CATEGORY_OPTIONS,
-  HOSTEL_BLOCKS,
   STATUS_META,
   STATUS_OPTIONS,
+  buildBlockOptions,
+  formatBlockLabel,
 } from '@/utils/themeConfig';
 
 interface AnalyticsViewProps {
@@ -53,13 +54,11 @@ export function AnalyticsView({ complaints, colorMode }: AnalyticsViewProps) {
   }, [complaints]);
 
   const byBlock = useMemo(() => {
-    const blocks = Array.from(
-      new Set([...HOSTEL_BLOCKS, ...complaints.map((c) => c.hostel_block)])
-    ).sort();
+    const blocks = buildBlockOptions(complaints.map((c) => c.hostel_block));
     return blocks.map((b) => {
       const items = complaints.filter((c) => c.hostel_block === b);
       return {
-        block: `Block ${b}`,
+        block: formatBlockLabel(b),
         Open: items.filter((c) => c.status === 'open').length,
         'In Progress': items.filter((c) => c.status === 'in_progress').length,
         Resolved: items.filter((c) => c.status === 'resolved').length,

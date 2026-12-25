@@ -12,6 +12,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import type { ActiveRoute, AuthUser, ColorMode, UserRole } from '@/types/complaint';
+import { formatBlockLabel } from '@/utils/themeConfig';
 
 interface SidebarProps {
   activeRoute: ActiveRoute;
@@ -65,7 +66,7 @@ function SidebarInner({
 
   const subtitle = user
     ? user.room_number
-      ? `${role === 'warden' ? 'Warden' : 'Student'} · ${user.hostel_block}-${user.room_number}`
+      ? `${role === 'warden' ? 'Warden' : 'Student'} · ${user.hostel_block ? `${formatBlockLabel(user.hostel_block)}-${user.room_number}` : user.room_number}`
       : role === 'warden'
         ? 'Warden · All blocks'
         : user.email

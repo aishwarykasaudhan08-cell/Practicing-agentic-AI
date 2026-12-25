@@ -19,7 +19,8 @@ import type {
 import {
   CATEGORY_META,
   CATEGORY_OPTIONS,
-  HOSTEL_BLOCKS,
+  buildBlockOptions,
+  formatBlockLabel,
   formatRelativeTime,
   shortId,
 } from '@/utils/themeConfig';
@@ -87,8 +88,7 @@ export function OverviewView({
   );
 
   const blockRows = useMemo(() => {
-    const extras = Array.from(new Set(complaints.map((c) => c.hostel_block)));
-    const allBlocks = Array.from(new Set([...HOSTEL_BLOCKS, ...extras])).sort();
+    const allBlocks = buildBlockOptions(complaints.map((c) => c.hostel_block));
     return allBlocks.map((block) => {
       const items = complaints.filter((c) => c.hostel_block === block);
       return {
@@ -235,7 +235,7 @@ export function OverviewView({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
-                      <span className="font-mono">Block {c.hostel_block}-{c.room_number}</span>
+                      <span className="font-mono">{formatBlockLabel(c.hostel_block)}-{c.room_number}</span>
                       <span>·</span>
                       <span>{formatRelativeTime(c.created_at)}</span>
                       <span className="hidden sm:inline font-mono opacity-75">
@@ -333,7 +333,7 @@ export function OverviewView({
                   className="w-full flex items-center justify-between px-5 py-2.5 text-[13px] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
                 >
                   <span className="font-medium text-[var(--ink-primary)]">
-                    Block {b.block}
+                    {formatBlockLabel(b.block)}
                   </span>
                   <div className="flex items-center gap-4 font-mono text-[11px] tabular-nums text-[var(--ink-secondary)]">
                     <span>{b.open} open</span>
